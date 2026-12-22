@@ -1,0 +1,5 @@
+Microscope.xcodeproj/
+Microscope/Info.plist
+build/
+DerivedData/
+*.xcuserstate

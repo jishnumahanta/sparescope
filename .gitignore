@@ -1,0 +1,10 @@
+private/
+
+
+
+# signing keys never go in git
+*.jks
+*.keystore
+*.p12
+*.idsig
+keystore.properties

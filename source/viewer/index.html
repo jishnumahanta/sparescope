@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpareScope</title>
+<style>
+:root{--bg:#0d0f12;--panel:#161a20;--panel2:#1d222a;--line:#2a313b;--text:#e6e9ee;--muted:#8b95a3;--acc:#39c5bb;--warn:#f0b429;--bad:#ef5350}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:var(--text)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+button:hover{border-color:#3d4652}
+button.on{background:var(--acc);color:#002a27;border-color:var(--acc)}
+button.small{padding:2px 7px;font-size:12px}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+input[type=number]{width:72px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#app{display:grid;grid-template-columns:44px 1fr 300px;grid-template-rows:38px 1fr;height:100%}
+#app.nopanel{grid-template-columns:44px 1fr 0}
+#top{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+#top .dot{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+#top .dot.ok{background:#4caf50}
+#top .stat{color:var(--muted);font-variant-numeric:tabular-nums}
+#top input{width:170px}
+#tools{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:6px 4px;align-items:center;overflow-y:auto}
+#tools button{flex:none}
+#tools button{width:34px;height:34px;padding:0;font-size:16px}
+#stage{position:relative;overflow:hidden;background:#000;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);text-align:center;pointer-events:none}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(20,24,30,.92);border:1px solid var(--line);padding:7px 12px;border-radius:8px;display:none;max-width:80%;z-index:5}
+#panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding-bottom:40px}
+#app.nopanel #panel{display:none}
+details{border-bottom:1px solid var(--line)}
+summary{padding:8px 12px;cursor:pointer;font-weight:600;user-select:none}
+.sec{padding:2px 12px 10px}
+.row{display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:wrap}
+.row label{color:var(--muted);min-width:74px}
+.row .val{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+.grow{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:4px}
+.muted{color:var(--muted);font-size:12px}
+#ocrOut{white-space:pre-wrap;background:var(--panel2);padding:6px;border-radius:6px;min-height:20px;font-family:ui-monospace,Menlo,monospace}
+#histo{width:100%;height:60px;background:var(--panel2);border-radius:6px;display:block}
+.hidden{display:none!important}
+a{color:var(--acc)}
+#copyModal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+#copyModal .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;max-width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:8px}
+#copyModal img{max-width:100%;max-height:62vh;object-fit:contain;background:#000;border-radius:6px;-webkit-touch-callout:default;user-select:auto}
+#batchProg{width:100%}
+#stackProg{width:100%}
+#tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+#tools button i{font-style:normal;font-size:16px}
+#tools button span{font-size:9px;color:var(--muted);margin-top:2px}
+#tools button.on span{color:#002a27}
+#app{grid-template-columns:54px 1fr 300px}
+#app.nopanel{grid-template-columns:54px 1fr 0}
+#tools button{width:46px;height:42px}
+#app.simple .adv{display:none!important}
+#repList .it{display:flex;gap:8px;align-items:flex-start;margin:6px 0;padding:6px;background:var(--panel2);border-radius:6px}
+#repList .it img{width:72px;height:48px;object-fit:cover;border-radius:4px;flex:none;background:#000}
+#repList .it .t{flex:1;min-width:0;font-size:12px}
+#repList .it .t b{font-weight:600}
+#repList .it .x{padding:0 6px}
+.st-pass{color:#4caf50}.st-fail{color:var(--bad)}.st-note{color:var(--muted)}
+textarea{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;color:var(--text);resize:vertical}
+#panel,#tools{overflow-x:hidden}#panel .row{min-width:0}#panel select.grow,#panel input.grow{min-width:0;max-width:100%;flex:1 1 150px}
+#app{grid-template-rows:38px minmax(0,1fr)}
+#modeBtn{background:var(--acc);color:#002a27;border-color:var(--acc);font-weight:600}
+#readBox{position:absolute;right:10px;top:52px;width:min(330px,80%);max-height:60%;overflow:auto;background:rgba(16,20,26,.94);border:1px solid var(--line);border-radius:10px;padding:6px 10px;z-index:5}
+#readList .it{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}#readList .it span{flex:1;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:text}
+#markBar{position:absolute;right:10px;top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;background:rgba(16,20,26,.86);border:1px solid var(--line);border-radius:10px;padding:6px 10px;z-index:4}
+#hud{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;background:rgba(16,20,26,.86);border:1px solid var(--line);border-radius:12px;padding:8px 14px;z-index:4;max-width:96%}
+#hud.hidden{display:none!important}
+#hud .g{display:flex;align-items:center;gap:6px}
+#hud .g>b{font-weight:600;color:var(--muted);font-size:12px}
+#hud input[type=range]{width:150px}
+#hud .v{min-width:44px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+#hud button{padding:4px 9px}
+#toast{bottom:auto;top:52px}
+@media (max-width:760px){#app{grid-template-columns:40px 1fr 0}#app.showpanel{grid-template-columns:40px 1fr 260px}#app.showpanel #panel{display:block}#panel{display:none}#top input{width:150px}#stDevice,#stRes{display:none}}
+#onlyExit{display:none}
+#app.only{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+#app.only #top,#app.only #tools,#app.only #panel,#app.only #hud,#app.only #markBar,#app.only #readBox{display:none!important}
+#app.only #onlyExit{display:block;position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;padding:9px 14px;background:rgba(16,20,26,.8);transition:opacity .35s}
+#app.only.idle #onlyExit{opacity:0;pointer-events:none}
+#app.only.idle #stage,#app.only.idle #stage canvas{cursor:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <span class="dot" id="dot"></span>
+    <b>SpareScope</b>
+    <input id="host" type="text" placeholder="phone-ip:8080" title="Phone address">
+    <button class="small" id="connectBtn">Connect</button>
+    <button class="small" id="modeBtn" title="Simple shows the everyday controls; Advanced shows everything">Simple</button>
+    <button class="small" id="panelBtn" title="Show or hide the side panel (P)">Panel</button>
+    <span class="stat" id="stDevice"></span>
+    <span class="stat" id="stTemp"></span>
+    <span class="stat" id="stRes"></span>
+    <span class="stat" id="stFps"></span>
+    <span class="stat" id="stLat"></span>
+    <span class="stat adv" id="stKbps"></span>
+    <span class="stat" id="stLink"></span>
+    <span class="grow"></span>
+    <span class="stat" id="stCursor"></span>
+  </div>
+  <div id="tools">
+    <button id="tPan" class="on" title="Pan and zoom (V). Wheel zooms, drag pans, double-click focuses there"><i>✥</i><span>Move</span></button>
+    <button id="tMeasure" title="Measure a distance (M)"><i>📏</i><span>Measure</span></button>
+    <button id="tCal" title="Calibrate: drag across a known length (C)"><i>⟷</i><span>Calibrate</span></button>
+    <button id="tText" class="adv" title="Add a text label (T)"><i>✎</i><span>Label</span></button>
+    <button id="tOcr" title="Read the text you can see: chips, labels, barcodes. Drag a box to read just one spot (O)"><i>🔤</i><span>Read text</span></button>
+    <button id="tFocusPt" title="Click to focus at a point (F)"><i>◎</i><span>Focus pt</span></button>
+    <div style="height:8px"></div>
+    <button id="bEnh" title="Combine many frames into one cleaner, crisper picture (E). Keep everything still for a second"><i>✨</i><span>Enhance</span></button>
+    <button id="bFreeze" title="Freeze frame (Space)"><i>⏸</i><span>Freeze</span></button>
+    <button id="bCopy" title="Copy the view to the clipboard, to paste into an AI app (Ctrl/Cmd+C)"><i>📋</i><span>Copy</span></button>
+    <button id="bSnap" title="Save what you see as PNG (S)"><i>📷</i><span>Save PNG</span></button>
+    <button id="bPhoto" title="Full-resolution photo from the phone (Shift+S)"><i>🖼</i><span>Photo</span></button>
+    <button id="bRec" title="Record video of the view (R)"><i>⏺</i><span>Record</span></button>
+    <button id="bReport" title="Add this view to the inspection report (I)"><i>➕</i><span>Report</span></button>
+    <button id="bFit" title="Fit image to window (0)"><i>⤢</i><span>Fit</span></button>
+    <button id="bRot" title="Turn the picture a quarter turn"><i>⟳</i><span>Turn</span></button>
+    <button id="bFull" title="Full screen"><i>⛶</i><span>Full</span></button>
+    <button id="bOnly" title="Only the picture, full screen: hides every bar and button (W). Esc or the ✕ brings them back"><i>▣</i><span>Only picture</span></button>
+  </div>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="ov"></canvas>
+    <div id="hint">Connecting to the phone…<br><span class="muted">Open this page from the address shown on the phone, or type it above.</span></div>
+    <div id="toast"></div>
+    <div id="readBox" class="hidden"><div class="row"><b id="readTitle">Text found</b><span class="grow"></span><button class="small" id="readAgain">Read again</button><button class="small" id="readClose">Close</button></div><div id="readList"></div><div class="muted">Read on the phone, offline. Check part numbers by eye: 8/B, 0/O and 1/I are easily mixed up.</div></div>
+    <button id="onlyExit" title="Show the controls again (Esc)">✕ Show controls</button>
+    <div id="markBar" class="hidden"><span class="muted" id="markTxt"></span><button class="small" id="kUndo" title="Remove the newest line or label, or bring back what you just cleared (Delete)">Remove last</button><button class="small" id="kClear" title="Remove every line and label">Remove all</button><button class="small" id="kCal" title="Drag across something you know the length of, to get millimetres">Set scale for mm</button><button class="small" id="kDone" title="Stop measuring (Esc)">Done</button></div>
+    <div id="hud">
+      <div class="g"><b>Focus</b><button class="small" id="hAuto" title="Autofocus (A)">Auto</button><button class="small" id="hLock" title="Autofocus once, then lock (L)">Lock</button>
+        <button class="small" id="hFm" title="Focus further ( [ )">−</button><input id="hFocus" type="range" min="0" max="1" step="0.001"><button class="small" id="hFp" title="Focus closer ( ] )">+</button></div>
+      <div class="g"><b>Zoom</b><input id="hZoom" type="range" min="1" max="10" step="0.05"><span class="v" id="hZv">1.0×</span><button class="small" id="hBest" title="The most zoom that still shows real detail. Beyond it the picture only gets bigger">Best</button><button class="small" data-hz="1">1×</button><button class="small" data-hz="2">2×</button><button class="small" data-hz="3">3×</button><button class="small" data-hz="5">5×</button></div>
+      <div class="muted hidden" id="hZoomTip" style="flex-basis:100%;text-align:center">Past the camera's real detail now. For more, move the phone closer.</div>
+      <div class="g"><button class="small" id="hPhoto" title="Full-resolution photo from the phone (Shift+S)">📷 Photo</button><button class="small" id="hHide" title="Hide this bar (H)">Hide</button></div>
+    </div>
+  </div>
+  <div id="panel">
+    <details open><summary>Camera</summary><div class="sec">
+      <div class="row"><label>Preset</label><select id="cPreset" class="grow" title="One click setup for a kind of job. You can still change anything after.">
+        <option value="" disabled>Choose a setup…</option>
+        <option value="changed" id="presetChanged" hidden></option>
+        <option value="live">Soldering (live work)</option>
+        <option value="pcb">Board overview</option>
+        <option value="close">Components close-up</option>
+        <option value="solder">Check solder joints</option>
+        <option value="ic">Read chip text</option>
+        <option value="scratch">Tracks, cracks and scratches</option>
+        <option value="dark">Low light</option>
+        <option value="raw">Original (nothing added)</option>
+        <option value="reset">Defaults</option></select></div>
+      <div class="muted hidden" id="presetTip"></div>
+      <div class="row"><label>Lens</label><select id="cCamera" class="grow"></select></div>
+      <div class="row"><label>Stream size</label><select id="cRes" class="grow"></select></div>
+      <div class="row" id="rowSteady"><label>Frame rate</label><button id="cSteady" class="small" title="Keeps the camera at the Max fps below, even in dim light. Without it, auto exposure can drop the frame rate, which looks like lag. The picture may get darker or noisier.">Steady</button><span class="muted">no lag in dim light</span></div>
+      <div class="row adv"><label>Quality</label><input id="cQ" type="range" min="40" max="95" step="5"><span class="val" id="vQ"></span></div>
+      <div class="row adv" id="rowAutoQ"><label></label><button id="cAutoQ" class="small" title="Lowers the quality for a while when the Wi-Fi is slow, so the picture does not lag. Turn off to always keep the chosen quality.">Auto quality</button><span class="muted">lowers it if Wi-Fi is slow</span></div>
+      <div class="row adv"><label>Max fps</label><input id="cFps" type="range" min="2" max="30" step="1"><span class="val" id="vFps"></span></div>
+      <div class="row" id="rowVideo"><label>Stream</label><button id="cVideo" class="small" title="H.264 video: sends only what changes, so it needs much less Wi-Fi. Off = the normal picture-by-picture stream.">Smooth video</button><span class="muted">less Wi-Fi, less lag</span></div>
+      <div class="row"><label>Light</label><button id="cTorch" class="small">Torch</button><span class="muted">phone LED (glare-prone; a ring light is better)</span></div>
+    </div></details>
+
+    <details open><summary>Focus</summary><div class="sec">
+      <div class="row"><div class="btns"><button id="fAuto" class="small">Auto</button><button id="fManual" class="small">Manual</button><button id="fOnce" class="small" title="Autofocus once, then lock there">AF then lock</button></div></div>
+      <div class="row"><label>Distance</label><input id="cFocus" type="range" min="0" max="1" step="0.001"><span class="val" id="vFocus"></span></div>
+      <div class="row"><span class="muted">far</span><span class="grow"></span><span class="muted">closest</span></div>
+      <div class="row"><div class="btns"><button class="small" data-fstep="-0.01">−−</button><button class="small" data-fstep="-0.002">−</button><button class="small" data-fstep="0.002">+</button><button class="small" data-fstep="0.01">++</button></div><span class="muted">keys [ ] and { }</span></div>
+    </div></details>
+
+    <details open><summary>Exposure and colour</summary><div class="sec">
+      <div class="row"><div class="btns"><button id="eAuto" class="small">Auto</button><button id="eManual" class="small">Manual</button><button id="eLock" class="small">Lock auto</button></div></div>
+      <div class="row" id="rowEv"><label>EV</label><input id="cEv" type="range" step="1"><span class="val" id="vEv"></span></div>
+      <div class="row" id="rowIso"><label>ISO</label><input id="cIso" type="range" min="0" max="1" step="0.001"><span class="val" id="vIso"></span></div>
+      <div class="row" id="rowShutter"><label>Shutter</label><input id="cShutter" type="range" min="0" max="1" step="0.001"><span class="val" id="vShutter"></span></div>
+      <div class="row"><label>White bal.</label><select id="cAwb" class="grow"></select></div>
+      <div class="row" id="rowWhite"><label></label><button class="small" id="cWhite" title="For a colour tint: press this, then click something that should be white or grey, like a sheet of paper">Pick white</button><span class="muted">removes a colour tint</span></div>
+      <div class="muted adv" id="liveExp"></div>
+    </div></details>
+
+    <details open><summary>Zoom and crop</summary><div class="sec">
+      <div class="row"><label>Lens zoom</label><input id="cZoom" type="range" min="1" max="10" step="0.05"><span class="val" id="vZoom"></span></div>
+      <div class="row adv"><label>Sensor crop</label><div class="btns" id="cropBtns"><button class="small" data-crop="1">1×</button><button class="small" data-crop="2">2×</button><button class="small" data-crop="3">3×</button><button class="small" data-crop="4">4×</button></div></div>
+      <div class="muted adv">Sensor crop streams a 1:1 pixel window of a high-res frame. It shows real detail, unlike digital zoom. Use stream size "max" with it. Arrow keys move the window.</div>
+    </div></details>
+
+    <details class="adv" id="ispSec"><summary>Phone processing</summary><div class="sec">
+      <div class="row" id="rowNr"><label>Denoise</label><select id="cNr" class="grow"></select></div>
+      <div class="row" id="rowEdge"><label>Sharpen</label><select id="cEdge" class="grow"></select></div>
+      <div class="row" id="rowOis"><label>Stabiliser</label><button id="cOis" class="small">OIS</button><span class="muted">keep off on a stand</span></div>
+      <div class="muted">Off gives the most honest detail where the phone allows it; the viewer can sharpen and denoise instead.</div>
+    </div></details>
+
+    <details open><summary>View</summary><div class="sec">
+      <div class="row"><label>Rotate</label><div class="btns"><button class="small" id="vRotL">⟲ 90°</button><button class="small" id="vRotR">⟳ 90°</button></div><span class="val" id="vRot"></span></div>
+      <div class="row"><label>Shake</label><button class="small" id="vStab" title="Holds the picture still when the arm sways, using the phone's own stabiliser as well when it has one">Stabilise</button><span class="muted">for a bendy arm</span></div>
+      <div class="row"><label>Mirror</label><div class="btns"><button class="small" id="vMirH">Left/right</button><button class="small" id="vMirV">Up/down</button></div></div>
+      <div class="row adv"><label>Mode</label><select id="vMode" class="grow">
+        <option value="0">Normal</option><option value="1">Grey</option><option value="2">Invert</option>
+        <option value="3">False colour</option><option value="4">Edges</option>
+        <option value="5">Red channel</option><option value="6">Green channel</option><option value="7">Blue channel</option>
+      </select></div>
+      <div class="row"><label>Brightness</label><input id="aBright" type="range" min="-0.5" max="0.5" step="0.01"><span class="val" id="vBright"></span></div>
+      <div class="row"><label>Contrast</label><input id="aContrast" type="range" min="0.5" max="2.5" step="0.01"><span class="val" id="vContrast"></span></div>
+      <div class="row adv"><label>Gamma</label><input id="aGamma" type="range" min="0.4" max="2.5" step="0.01"><span class="val" id="vGamma"></span></div>
+      <div class="row adv"><label>Saturation</label><input id="aSat" type="range" min="0" max="2.5" step="0.01"><span class="val" id="vSat"></span></div>
+      <div class="row adv"><label>Sharpen</label><input id="aSharp" type="range" min="0" max="3" step="0.05"><span class="val" id="vSharp"></span></div>
+      <div class="row adv"><label>Local contrast</label><input id="aClarity" type="range" min="0" max="2" step="0.05"><span class="val" id="vClarity"></span></div>
+      <div class="row adv"><label>Frame average</label><input id="aDenoise" type="range" min="1" max="32" step="1"><span class="val" id="vDenoise"></span></div>
+      <div class="row"><button class="small" id="aReset">Reset look</button></div>
+    </div></details>
+
+    <details class="adv" open><summary>Overlays</summary><div class="sec">
+      <div class="btns">
+        <button class="small" id="oGrid">Grid</button><button class="small" id="oCross">Crosshair</button>
+        <button class="small" id="oScale">Scale bar</button><button class="small" id="oPeak">Focus peaking</button>
+        <button class="small" id="oZebra">Exposure warning</button><button class="small" id="oInfo">Info</button>
+      </div>
+      <div class="row"><label>Peaking level</label><input id="oPeakT" type="range" min="0.05" max="1.5" step="0.01"></div>
+      <canvas id="histo" width="256" height="60" title="Brightness histogram"></canvas>
+      <div class="muted" id="histoTxt"></div>
+    </div></details>
+
+    <details id="repSec"><summary>Inspection report <span class="muted" id="repCount"></span></summary><div class="sec">
+      <div class="row"><label>Board / job</label><input id="repTitle" type="text" class="grow" placeholder="e.g. Rev B, unit 12"></div>
+      <div class="row"><label>Inspector</label><input id="repBy" type="text" class="grow" placeholder="your name"></div>
+      <div class="row"><label>Result</label><select id="repStatus" class="grow"><option value="note">Note</option><option value="pass">Pass</option><option value="fail">Fail / defect</option></select></div>
+      <div class="row"><textarea id="repNote" class="grow" rows="2" placeholder="What does this picture show? (e.g. solder bridge between U3 pins 4-5)"></textarea></div>
+      <div class="row"><button id="repAdd">➕ Add this view</button><span class="muted">or press I</span></div>
+      <div id="repList"></div>
+      <div class="row"><button id="repPrint" class="small">Open as PDF / print</button><button id="repHtml" class="small">Download HTML</button><button id="repClear" class="small">Clear</button></div>
+      <div class="muted">Each finding saves the picture as you see it (filters, measurements and labels), plus the measurements, lens, focus and exposure. The report stays in this page until you reload, so export before closing. In the print window choose "Save as PDF".</div>
+    </div></details>
+
+    <details id="claudeSec"><summary>Use with Claude</summary><div class="sec">
+      <div class="muted">Claude on your Mac can look through this camera: check that a robot arm or circuit did what it was told, frame by frame, or photograph parts for PartLoom.</div>
+      <div class="row"><button class="small" id="clCopy">Copy a message for Claude</button></div>
+      <div class="muted">Paste it into Claude Code on the Mac, in the project you are working on. Keep this app open on the phone. It is not a safety stop: keep a real off switch for anything that moves.</div>
+    </div></details>
+
+    <details class="adv" open id="copySec"><summary>Copy and batch photos</summary><div class="sec">
+      <div class="row"><button id="cpBtn">📋 Copy</button><select id="cpSrc" class="grow" title="What to copy">
+        <option value="view">What I see (filters and marks)</option><option value="frame">Clean camera frame</option></select></div>
+      <div class="muted" id="cpInfo"></div>
+      <div class="row hidden" id="cpSaveRow"><button class="small" id="cpSave">Save viewer to this device</button></div>
+      <div style="height:6px"></div>
+      <div class="row"><label>Photos</label><input id="btCount" type="number" min="1" max="500" step="1"><label>every</label><input id="btEvery" type="number" min="0" max="3600" step="0.5"><span class="muted">s</span></div>
+      <div class="row"><label>Kind</label><select id="btKind" class="grow">
+        <option value="frame">Camera frames (fast, stream size)</option>
+        <option value="view">What I see, as PNG</option>
+        <option value="photo">Full-resolution phone photos (slow)</option></select></div>
+      <div class="row"><button id="btStart">Start batch</button><span class="muted" id="btTxt"></span></div>
+      <progress id="batchProg" value="0" max="1" class="hidden"></progress>
+      <div class="muted">Saved together as one .zip, with a list of the focus and exposure for each shot.</div>
+    </div></details>
+
+    <details class="adv"><summary>Measure and labels</summary><div class="sec">
+      <div class="muted" id="calTxt">Not calibrated. Put a ruler under the lens, pick ⟷ and drag across a known length.</div>
+      <div class="row"><button class="small" id="mClear">Clear lines and labels</button><button class="small" id="mUndo">Undo</button><button class="small" id="mCalClear">Forget calibration</button></div>
+      <div class="muted">Magnification changes with height and focus, so calibrate again after moving the stand.</div>
+    </div></details>
+
+    <details class="adv"><summary>Compare with a good board</summary><div class="sec">
+      <div class="row"><button class="small" id="rSet">Use current frame</button><button class="small" id="rLoad">Load image…</button><button class="small" id="rClear">Clear</button></div>
+      <div class="row"><label>Mode</label><select id="rMode" class="grow"><option value="0">Off</option><option value="1">Blend</option><option value="2">Difference</option><option value="3">Wipe</option><option value="4">Flicker</option></select></div>
+      <div class="row"><label>Mix / wipe</label><input id="rMix" type="range" min="0" max="1" step="0.01"></div>
+      <div class="row"><label>Offset</label><span class="val" id="rOff">0, 0</span><button class="small" id="rOffReset">Reset</button></div>
+      <div class="muted">Shift + arrow keys nudge the reference to line it up.</div>
+      <input type="file" id="rFile" accept="image/*" class="hidden">
+    </div></details>
+
+    <details class="adv"><summary>Focus stack</summary><div class="sec">
+      <div class="muted">Takes frames at several focus distances and keeps the sharpest part of each, so tall parts and the board are both sharp. Keep the board still.</div>
+      <div class="row"><label>From</label><input id="sFrom" type="number" min="0" max="1" step="0.01"><button class="small" id="sFromCur">Use current</button></div>
+      <div class="row"><label>To</label><input id="sTo" type="number" min="0" max="1" step="0.01"><button class="small" id="sToCur">Use current</button></div>
+      <div class="row"><label>Steps</label><input id="sSteps" type="number" min="2" max="40" step="1"><label>Settle ms</label><input id="sSettle" type="number" min="100" max="3000" step="50"></div>
+      <div class="row"><label>Frames/step</label><input id="sAvg" type="number" min="1" max="8" step="1"></div>
+      <div class="row"><button id="sRun">Run stack</button><button id="sCancel" class="hidden">Cancel</button></div>
+      <progress id="stackProg" value="0" max="1" class="hidden"></progress>
+    </div></details>
+
+    <details class="adv"><summary>Chip marking (OCR)</summary><div class="sec">
+      <div class="muted">Pick 🔤 and drag a box around the marking. Needs internet on this device (loads Tesseract.js once).</div>
+      <div class="row"><label>Invert</label><button class="small" id="ocrInv">Light text on dark</button></div>
+      <div id="ocrOut"></div>
+      <div class="row" id="ocrLinks"></div>
+    </div></details>
+
+    <details class="adv"><summary>Shortcuts</summary><div class="sec muted">
+      Ctrl/⌘+C copy the view · B start or stop a batch · Space freeze · S save PNG · Shift+S phone photo · R record · 0 fit · wheel zoom · drag pan · double-click focus here ·
+      [ ] fine focus · { } coarse focus · A autofocus · L AF then lock · G grid · X crosshair · K peaking · Z exposure warning ·
+      E enhance · W only the picture · I add to report · H show/hide the on-image controls · M measure · Delete removes the last mark · C calibrate · T label · O OCR · V pan · arrows move sensor crop · Shift+arrows nudge reference · P panel · Esc cancel
+    </div></details>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ======================================================================
+//  Microscope viewer. Talks to the phone app over WebSocket (/ws):
+//  binary = 16-byte header (int32 seq, int64 time ms, u16 w, u16 h) + JPEG
+//  text   = JSON messages: state, photo, pong, error
+// ======================================================================
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('mscope.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mscope.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+function toast(msg, ms = 2500) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms);
+}
+
+// ---------------------------------------------------------------- state
+const phone = { state: null, settings: {}, caps: {}, cameras: [], stream: {} };
+const look = Object.assign({
+  bright: 0, contrast: 1, gamma: 1, sat: 1, sharp: 0.6, clarity: 0, denoise: 1, mode: 0,
+  rot: 0, mirH: false, mirV: false,
+  grid: false, cross: false, scale: true, peak: false, peakT: 0.35, zebra: false, info: true,
+}, LS.get('look', {}));
+const view = { zoom: 1, panX: 0, panY: 0, fit: true };   // viewer-side zoom/pan
+let frozen = false, tool = 'pan';
+let enhanced = false;      // the frozen picture came from Enhance, which has already sharpened it
+const stab = { on: LS.get('stab', false), ref: null, bx: 0, by: 0, sx: 0, sy: 0, px: 0, py: 0 };
+let frameW = 0, frameH = 0, lastBitmap = null, haveFrame = false, lastSeqShown = 0, lastJpeg = null;
+let marks = LS.get('marks', []);       // measurements and labels in full-frame normalised coords
+const cmp = { mode: 0, mix: 0.5, dx: 0, dy: 0, has: false };
+
+// -------------------------------------------------------------- network
+let videoAsked = false;
+let ws = null, wsOpen = false, reconnectDelay = 500, pingTimer = null;
+let clockOffset = 0, rtt = 0, bytesWindow = 0, fpsCount = 0, lastFrameTime = 0, latency = 0;
+function defaultHost() {
+  const q = new URLSearchParams(location.search).get('host');
+  if (q) return q;
+  // A saved copy of the viewer remembers its own phone (and any address you typed in it later).
+  if (window.MSCOPE_HOST && !location.protocol.startsWith('http')) return LS.get('host.' + window.MSCOPE_HOST, '') || window.MSCOPE_HOST;
+  if (location.protocol.startsWith('http') && location.host) return location.host;
+  return LS.get('host', '');
+}
+$('host').value = defaultHost();
+$('connectBtn').onclick = () => { LS.set(window.MSCOPE_HOST ? 'host.' + window.MSCOPE_HOST : 'host', $('host').value.trim()); connect(); };
+$('host').addEventListener('keydown', e => { if (e.key === 'Enter') $('connectBtn').click(); });
+
+function connect() {
+  const host = $('host').value.trim();
+  if (!host) { $('hint').style.display = 'block'; return; }
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
+  ws = new WebSocket('ws://' + host + '/ws');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => {
+    wsOpen = true; reconnectDelay = 500; lastSeqShown = 0; videoOn = false; closeVdec(); videoAsked = false; $('dot').classList.add('ok');
+    send({ t: 'hello' });
+    clearInterval(pingTimer); pingTimer = setInterval(ping, 2000); ping();
+  };
+  ws.onclose = () => {
+    wsOpen = false; $('dot').classList.remove('ok'); clearInterval(pingTimer);
+    $('hint').style.display = haveFrame ? 'none' : 'block';
+    setTimeout(connect, reconnectDelay); reconnectDelay = Math.min(reconnectDelay * 2, 5000);
+  };
+  ws.onerror = () => {};
+  ws.onmessage = ev => {
+    if (typeof ev.data === 'string') onText(ev.data); else onFrame(ev.data);
+  };
+}
+// A tab left in the background would keep the phone's camera working all day, so let go after a minute.
+let awayTimer = null, away = false;
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(awayTimer);
+  if (document.hidden) awayTimer = setTimeout(() => {
+    if (!document.hidden || batch || recorder || stackRunning) return;
+    away = true; if (ws) { ws.onclose = null; ws.close(); } wsOpen = false; $('dot').classList.remove('ok'); clearInterval(pingTimer);
+  }, 60000);
+  else if (away) { away = false; connect(); }
+});
+function send(o) { if (wsOpen) ws.send(JSON.stringify(o)); }
+let pingSent = {};
+function ping() { const id = Math.random().toString(36).slice(2); pingSent[id] = performance.now(); send({ t: 'ping', id }); }
+
+// Debounced setter so sliders don't flood the phone.
+const pending = {}; let pendingTimer = null;
+function setPhone(k, v, immediate) {
+  phone.settings[k] = v;
+  pending[k] = v;
+  if (immediate) flushSet();
+  else if (!pendingTimer) pendingTimer = setTimeout(flushSet, 60);
+}
+function flushSet() {
+  clearTimeout(pendingTimer); pendingTimer = null;
+  for (const k in pending) { send({ t: 'set', k, v: pending[k] }); delete pending[k]; }
+}
+
+function onText(txt) {
+  let m; try { m = JSON.parse(txt); } catch (e) { return; }
+  if (m.t === 'state') applyState(m);
+  else if (m.t === 'pong') {
+    const t0 = pingSent[m.id]; delete pingSent[m.id];
+    if (t0 != null) {
+      const now = performance.now(); rtt = now - t0;
+      // Estimate phone clock minus our wall clock (Date.now) at the midpoint.
+      const est = m.time - (Date.now() - rtt / 2);
+      clockOffset = clockOffset ? clockOffset * 0.8 + est * 0.2 : est;
+    }
+  } else if (m.t === 'photo') onPhoto(m);
+  else if (m.t === 'read') onRead(m);
+  else if (m.t === 'error') { toast('Phone: ' + m.msg, 4000); if (photoWaiters.length) photoWaiters.shift()(null); }
+  else if (m.t === 'info') toast(m.msg, 3000);
+}
+
+// ---- optional H.264 ("smooth video"): sends only what changed, so it needs far less Wi-Fi
+let vdec = null, vmeta = new Map(), videoOn = false;
+const MSE = window.ManagedMediaSource || window.MediaSource;
+const canVideo = () => (typeof VideoDecoder !== 'undefined' || !!MSE) && !!phone.caps.h264;
+// Plain-http pages (the phone's own address) get no VideoDecoder, so there the same H.264 is wrapped
+// into tiny MP4 pieces for the browser's normal video player, kept as close to live as it will go.
+const mp4 = (() => {
+  const cat = a => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+  const u32 = (...v) => { const o = new Uint8Array(v.length * 4), d = new DataView(o.buffer); v.forEach((x, i) => d.setUint32(i * 4, x)); return o; };
+  const u16 = (...v) => { const o = new Uint8Array(v.length * 2), d = new DataView(o.buffer); v.forEach((x, i) => d.setUint16(i * 2, x)); return o; };
+  const box = (t, ...p) => { const b = cat(p); return cat([u32(b.length + 8), new TextEncoder().encode(t), b]); };
+  const z = n => new Uint8Array(n), matrix = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
+  const init = (w, h, sps, pps, scale) => {
+    const avcC = box('avcC', new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1]), u16(sps.length), sps, new Uint8Array([1]), u16(pps.length), pps);
+    const avc1 = box('avc1', z(6), u16(1), z(16), u16(w, h), u32(0x480000, 0x480000, 0), u16(1), z(32), u16(24, 0xffff), avcC);
+    const stbl = box('stbl', box('stsd', u32(0, 1), avc1), box('stts', u32(0, 0)), box('stsc', u32(0, 0)), box('stsz', u32(0, 0, 0)), box('stco', u32(0, 0)));
+    const minf = box('minf', box('vmhd', u32(1, 0, 0)), box('dinf', box('dref', u32(0, 1), box('url ', u32(1)))), stbl);
+    const mdia = box('mdia', box('mdhd', u32(0, 0, 0, scale, 0), u16(0x55c4, 0)), box('hdlr', u32(0, 0), new TextEncoder().encode('vide'), z(13)), minf);
+    const trak = box('trak', box('tkhd', u32(3, 0, 0, 1, 0, 0, 0, 0, 0, 0), matrix, u32(w << 16 >>> 0, h << 16 >>> 0)), mdia);
+    return cat([box('ftyp', new TextEncoder().encode('isom'), u32(0x200), new TextEncoder().encode('isomiso6avc1mp41')),
+      box('moov', box('mvhd', u32(0, 0, 0, scale, 0, 0x10000), u16(0x100), z(10), matrix, z(24), u32(2)), trak, box('mvex', box('trex', u32(0, 1, 1, 0, 0, 0))))]);
+  };
+  const frag = (n, t, dur, key, data) => {
+    const make = off => box('moof', box('mfhd', u32(0, n)), box('traf', box('tfhd', u32(0x20000, 1)),
+      box('tfdt', u32(0x1000000, Math.floor(t / 4294967296), t % 4294967296)), box('trun', u32(0x701, 1, off, dur, data.length, key ? 0x2000000 : 0x1010000))));
+    return cat([make(make(0).length + 8), box('mdat', data)]);
+  };
+  const nals = d => { const o = []; let s = -1; for (let i = 0; i + 3 < d.length; i++) if (!d[i] && !d[i + 1] && !d[i + 2] && d[i + 3] === 1) { if (s >= 0) o.push(d.subarray(s, i)); s = i + 4; i += 3; } if (s >= 0) o.push(d.subarray(s)); return o; };
+  return { init, frag, nals, cat, u32 };
+})();
+const VDUR = 40;           // media time per frame, ms; playback speed is steered, so it needn't match the real rate
+let mse = null, mseFails = 0;
+function closeMse() { if (!mse) return; const m = mse; mse = null; m.dead = true; m.v.onerror = null; m.v.removeAttribute('src'); m.v.load(); m.v.remove(); URL.revokeObjectURL(m.url); }
+function mseFail(why) {
+  console.warn('video player', why); closeMse(); closeVdec();
+  if (++mseFails > 3) { mseFails = 0; setVideo(false); toast('This browser could not play smooth video, so the normal stream is back.', 6000); } else send({ t: 'key' });
+}
+function mseOpen(codec) {
+  const v = document.createElement('video'), ms = new MSE();
+  v.muted = true; v.playsInline = true; v.disableRemotePlayback = true;
+  v.style.cssText = 'position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+  const m = mse = { v, ms, url: URL.createObjectURL(ms), q: [], sb: null, n: 0, sps: '', lastKey: performance.now() };
+  v.onerror = () => { if (!m.dead) mseFail(v.error && v.error.message); };
+  ms.addEventListener('sourceopen', () => {
+    if (m.dead || m.sb) return;
+    try { m.sb = ms.addSourceBuffer('video/mp4; codecs="' + codec + '"'); } catch (e) { mseFail(e); return; }
+    m.sb.addEventListener('updateend', () => { if (!m.dead) mseNext(m); });
+    mseNext(m);
+  });
+  v.src = m.url; $('stage').appendChild(v); v.play().catch(() => {});
+  const shown = async (now, info) => {
+    if (m.dead) return;
+    v.requestVideoFrameCallback(shown);
+    const n = Math.round(info.mediaTime * 1000 / VDUR), x = vmeta.get(n);
+    for (const k of vmeta.keys()) if (k <= n) vmeta.delete(k); else break;
+    if (x) { mseFails = 0; try { const bmp = await createImageBitmap(v); if (m.dead) bmp.close(); else showBitmap(bmp, x.seq, x.ts, null); } catch (e) {} }
+  };
+  v.requestVideoFrameCallback(shown);
+}
+function mseNext(m) {
+  const b = m.sb; if (!b || b.updating) return;
+  try {
+    if (b.buffered.length) {
+      const end = b.buffered.end(b.buffered.length - 1), lag = end - m.v.currentTime;
+      if (m.v.currentTime < b.buffered.start(b.buffered.length - 1)) m.v.currentTime = b.buffered.start(b.buffered.length - 1);
+      m.v.playbackRate = lag > 0.4 ? 4 : lag > 0.16 ? 2 : lag > 0.09 ? 1.25 : 1;
+      if (m.v.paused) m.v.play().catch(() => {});
+      if (m.trim) { const upto = m.trim; m.trim = 0; if (b.buffered.start(0) < upto) { b.remove(0, upto); return; } }
+    }
+    if (m.q.length) b.appendBuffer(m.q.length > 1 ? mp4.cat(m.q.splice(0)) : m.q.shift());
+  } catch (e) { mseFail(e); }
+}
+function msePush(d, key, seq, ts, w, h) {
+  const list = mp4.nals(d);
+  if (key) {
+    const sps = list.find(n => (n[0] & 31) === 7), pps = list.find(n => (n[0] & 31) === 8);
+    if (!sps || !pps) return;
+    const hex = n => n.toString(16).padStart(2, '0'), codec = 'avc1.' + hex(sps[1]) + hex(sps[2]) + hex(sps[3]), id = sps.join() + '|' + pps.join();
+    if (mse && mse.codec !== codec) closeMse();
+    if (!mse) { vmeta.clear(); mseOpen(codec); mse.codec = codec; }
+    if (mse.sps !== id) { mse.sps = id; mse.q.push(mp4.init(w, h, sps, pps, 1000)); }
+    // Everything before the previous keyframe can go; without this the player's memory fills up.
+    mse.trim = mse.keyAt || 0; mse.keyAt = mse.n * VDUR / 1000; mse.lastKey = performance.now();
+  } else if (!mse) { send({ t: 'key' }); return; }
+  else if (performance.now() - mse.lastKey > 15000) { mse.lastKey = performance.now(); send({ t: 'key', soft: true }); }
+  const body = mp4.cat(list.filter(n => ![6, 7, 8, 9].includes(n[0] & 31)).flatMap(n => [mp4.u32(n.length), n]));
+  vmeta.set(mse.n, { seq, ts });
+  mse.q.push(mp4.frag(mse.n + 1, mse.n * VDUR, VDUR, key, body)); mse.n++;
+  mseNext(mse);
+}
+function closeVdec() { closeMse(); if (vdec) { try { vdec.close(); } catch (e) {} } vdec = null; vmeta.clear(); }
+function setVideo(on, save = true) {
+  if (save) LS.set('video', on);
+  videoOn = on && canVideo(); closeVdec();
+  send({ t: 'codec', c: videoOn ? 'h264' : 'jpeg' });
+  $('cVideo').classList.toggle('on', videoOn);
+}
+function onVideo(buf, seq, ts) {
+  send({ t: 'ack' });
+  if (!videoOn) return;
+  const d = new Uint8Array(buf, 16), key = (d[4] & 31) === 7;     // keyframes start with the SPS
+  if (typeof VideoDecoder === 'undefined') { const v = new DataView(buf); msePush(d, key, seq, ts, v.getUint16(12), v.getUint16(14)); return; }
+  if (!vdec) {
+    if (!key) { send({ t: 'key' }); return; }
+    vdec = new VideoDecoder({
+      output: async f => {
+        const m = vmeta.get(f.timestamp); vmeta.delete(f.timestamp);
+        try { const bmp = await createImageBitmap(f); if (m) showBitmap(bmp, m.seq, m.ts, null); else bmp.close(); } catch (e) {} finally { f.close(); }
+      },
+      error: e => { console.warn('video decoder', e); closeVdec(); send({ t: 'key' }); }
+    });
+    const hex = n => n.toString(16).padStart(2, '0');
+    vdec.configure({ codec: 'avc1.' + hex(d[5]) + hex(d[6]) + hex(d[7]), optimizeForLatency: true });
+  }
+  vmeta.set(seq, { seq, ts });
+  try { vdec.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: seq, data: d })); } catch (e) { closeVdec(); send({ t: 'key' }); }
+}
+
+async function onFrame(buf) {
+  const dv = new DataView(buf);
+  const seq = dv.getInt32(0), ts = Number(dv.getBigInt64(4));
+  bytesWindow += buf.byteLength;
+  let bmp;
+  const jpeg = new Uint8Array(buf, 16);
+  if (jpeg[0] === 0) { onVideo(buf, seq, ts); return; }
+  try { bmp = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' })); }
+  catch (e) { send({ t: 'ack' }); return; }
+  send({ t: 'ack' });
+  showBitmap(bmp, seq, ts, jpeg);
+}
+let shownKind = '';
+function showBitmap(bmp, seq, ts, jpeg) {
+  if (clockOffset) latency = latency ? latency * 0.85 + (Date.now() + clockOffset - ts) * 0.15 : (Date.now() + clockOffset - ts);
+  // The phone numbers stills and video separately, so start again when the kind changes.
+  const kind = jpeg ? 'jpeg' : 'video'; if (kind !== shownKind) { shownKind = kind; lastSeqShown = 0; }
+  // Decodes can finish out of order; never show an older frame over a newer one. A big step back means the phone's app restarted.
+  if ((frozen && haveFrame) || (seq < lastSeqShown && lastSeqShown - seq < 100)) { bmp.close && bmp.close(); return; }
+  fpsCount++; lastSeqShown = seq; lastJpeg = jpeg;
+  if (lastBitmap && lastBitmap.close) lastBitmap.close();
+  lastBitmap = bmp;
+  if (bmp.width !== frameW || bmp.height !== frameH) { if (frameW) view.zoom *= frameW / bmp.width; frameW = bmp.width; frameH = bmp.height; if (view.fit) fitView(); resetAccum = true; stab.ref = null; }
+  haveFrame = true; $('hint').style.display = 'none';
+  uploadFrame(bmp);
+  frameWaiters.splice(0).forEach(f => f(bmp));
+  if (stab.on && !frozen) steady(bmp);
+  needsRender = true;
+}
+const frameWaiters = [];
+function nextFrame() { return new Promise(r => frameWaiters.push(r)); }
+
+// Says so when the picture on screen is old, instead of leaving a still that looks live.
+let quiet = 0; const oldBar = document.createElement('div');
+oldBar.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:#b3261e;color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;display:none;pointer-events:none';
+document.body.append(oldBar);
+function checkLive() {
+  quiet = fpsCount || document.hidden || !haveFrame ? 0 : quiet + 1; const old = quiet >= 3 && !frozen;
+  oldBar.style.display = old ? '' : 'none'; $('dot').style.background = old ? '#b3261e' : '';
+  if (old) oldBar.textContent = 'Not live: last picture ' + quiet + ' s ago. Waiting for the phone…';
+}
+setInterval(() => {
+  checkLive(); $('stFps').textContent = fpsCount + ' fps'; fpsCount = 0;
+  $('stKbps').textContent = (bytesWindow * 8 / 1000 / 1000).toFixed(1) + ' Mbit/s'; bytesWindow = 0;
+  $('stLat').textContent = 'delay ' + (latency > 0 && latency < 5000 ? Math.round(latency) + ' ms' : '–') + ($('app').classList.contains('simple') ? '' : ' · ping ' + Math.round(rtt) + ' ms');
+  $('stLat').style.color = latency > 300 ? 'var(--bad)' : latency > 150 ? 'var(--warn)' : '#4caf50';
+  $('stLat').title = 'Time from the camera to this screen. Green under 150 ms, amber under 300 ms, red above.';
+  const lq = phone.state && phone.state.link && phone.state.link.q, slow = lq && phone.settings.autoQ && lq < phone.settings.q;
+  $('stLink').textContent = slow ? 'Wi-Fi busy: quality ' + lq + '%' : ''; $('stLink').style.color = 'var(--warn)';
+  $('stLink').title = 'The Wi-Fi cannot carry the chosen quality at this speed, so the phone lowered it for now.';
+}, 1000);
+
+// ---------------------------------------------------------- phone state
+let pageBuild = null;
+function applyState(s) {
+  // The app was updated while this page was open: get the matching page.
+  if (s.page && location.protocol.startsWith('http')) {
+    if (!pageBuild) pageBuild = s.page;
+    else if (pageBuild !== s.page) { pageBuild = s.page; if (!report.length && !batch && !recorder) { location.reload(); return; } toast('The app was updated. Reload this page when you are done.', 8000); }
+  }
+  phone.state = s; phone.settings = Object.assign({}, s.settings || {}); phone.caps = s.caps || {};
+  phone.cameras = s.cameras || []; phone.stream = s.stream || {};
+  // Don't overwrite values the user is still dragging.
+  for (const k in pending) phone.settings[k] = pending[k];
+  const ph = s.phone || {}, bits = [s.deviceName || s.device || ''];
+  if (ph.battery != null) bits.push('battery ' + ph.battery + '%' + (ph.charging ? ' (charging)' : ''));
+  // Android reports the battery's temperature in degrees; Apple only gives apps a level.
+  const heat = ph.tempC ? (ph.tempC >= 45 ? 2 : ph.tempC >= 40 ? 1 : 0) : { warm: 1, hot: 2, critical: 2 }[ph.thermal] || 0;
+  $('stTemp').textContent = ph.tempC ? '🌡 ' + ph.tempC.toFixed(0) + '°C' + (ph.cooling ? ' slowed to cool' : '') : ph.thermal ? '🌡 ' + ph.thermal : '';
+  $('stTemp').style.color = ['#4caf50', 'var(--warn)', 'var(--bad)'][heat];
+  $('stTemp').title = (ph.tempC ? 'Phone battery temperature.' : 'Phone temperature level. Apple does not give apps the degrees.') + (heat ? ' To cool it: lower Max fps, turn off the torch, or stop charging for a while.' : '');
+  $('stDevice').textContent = bits.join(' · ');
+  const hot = (ph.tempC && ph.tempC >= 45) || ph.thermal === 'hot' || ph.thermal === 'critical';
+  if (hot && !applyState.warned) { applyState.warned = true; toast('The phone is getting hot. Lower the fps or stream size, or use Dark on the phone.', 6000); }
+  const st = phone.stream; $('stRes').textContent = st.w ? st.w + '×' + st.h : '';
+  refreshCameraUi();
+  needsRender = true;
+}
+
+function fillSelect(sel, items, cur) {
+  const key = JSON.stringify(items);
+  if (sel._key !== key) {
+    sel.innerHTML = ''; for (const it of items) { const o = document.createElement('option'); o.value = it.v; o.textContent = it.n; sel.appendChild(o); }
+    sel._key = key;
+  }
+  if (cur != null && document.activeElement !== sel) sel.value = String(cur);
+}
+const RES_NAMES = { '480': '640×480', '720': '1280×720', '1080': '1920×1080', '1440': '2560×1440', '2160': '3840×2160 (4K)', 'max': 'Largest the phone allows' };
+const AWB_NAMES = { custom: 'My white', auto: 'Auto', lock: 'Lock current', daylight: 'Daylight', cloudy: 'Cloudy', incandescent: 'Warm bulb', fluorescent: 'Fluorescent', shade: 'Shade', warmled: 'Warm LED (3000K)', coolled: 'Cool LED (5500K)' };
+const MODE_NAMES = { off: 'Off', fast: 'Fast', hq: 'High quality', minimal: 'Minimal', zsl: 'ZSL' };
+// Map 0..1 sliders onto log scales for ISO and shutter.
+const logMap = (t, a, b) => Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
+const logUnmap = (v, a, b) => (Math.log(v) - Math.log(a)) / (Math.log(b) - Math.log(a));
+function fmtShutter(us) { return us >= 1e6 ? (us / 1e6).toFixed(1) + ' s' : us >= 1000 ? '1/' + Math.round(1e6 / us) : '1/' + Math.round(1e6 / us); }
+
+function refreshCameraUi() {
+  const s = phone.settings, c = phone.caps;
+  fillSelect($('cCamera'), phone.cameras.map(x => ({ v: x.id, n: x.name })), s.camera);
+  fillSelect($('cRes'), (c.res || []).map(r => ({ v: r, n: RES_NAMES[r] || r })), s.res);
+  $('cFps').max = c.maxFps || 30;
+  setRange('cQ', s.q, v => v + '%'); setRange('cFps', s.fps, v => v);
+  $('rowWhite').classList.toggle('hidden', !c.white);
+  $('rowAutoQ').classList.toggle('hidden', !c.autoQ); $('cAutoQ').classList.toggle('on', !!s.autoQ);
+  $('rowVideo').classList.toggle('hidden', !c.h264);
+  if (!videoAsked && c.h264) { videoAsked = true; if (LS.get('video', false)) setVideo(true, false); }
+  $('rowSteady').classList.toggle('hidden', !c.fixedFps); $('cSteady').classList.toggle('on', !!s.fixedFps);
+  $('cTorch').classList.toggle('on', !!s.torch); $('cTorch').disabled = !c.torch;
+  // focus
+  const manualF = s.focusMode === 'manual';
+  $('fAuto').classList.toggle('on', !manualF); $('fManual').classList.toggle('on', manualF);
+  const cam = phone.cameras.find(x => x.id === s.camera) || {};
+  $('cFocus').disabled = !cam.manualFocus;
+  // In autofocus the slider follows the lens; in manual it shows the set value.
+  const fNow = curFocus();
+  if (document.activeElement !== $('cFocus')) $('cFocus').value = fNow;
+  $('vFocus').textContent = focusLabel(fNow, cam) + (manualF ? '' : ' (auto)');
+  // exposure
+  const manualE = s.aeMode === 'manual';
+  $('eAuto').classList.toggle('on', !manualE && !s.aeLock); $('eManual').classList.toggle('on', manualE);
+  $('eLock').classList.toggle('on', !!s.aeLock && !manualE);
+  $('eManual').disabled = !cam.manualExposure;
+  const ev = c.ev || [0, 0]; $('cEv').min = ev[0]; $('cEv').max = ev[1];
+  setRange('cEv', s.ev, v => ((v || 0) * (c.evStep || 1)).toFixed(1));
+  $('rowEv').classList.toggle('hidden', manualE); $('rowIso').classList.toggle('hidden', !manualE); $('rowShutter').classList.toggle('hidden', !manualE);
+  if (c.iso) { if (document.activeElement !== $('cIso')) $('cIso').value = logUnmap(s.iso || c.iso[0], c.iso[0], c.iso[1]); $('vIso').textContent = Math.round(s.iso || 0); }
+  if (c.shutterUs) { if (document.activeElement !== $('cShutter')) $('cShutter').value = logUnmap(s.shutterUs || c.shutterUs[0], c.shutterUs[0], c.shutterUs[1]); $('vShutter').textContent = s.shutterUs ? fmtShutter(s.shutterUs) : ''; }
+  fillSelect($('cAwb'), (c.awb || ['auto']).map(a => ({ v: a, n: AWB_NAMES[a] || a })), s.awb);
+  const live = (phone.state && phone.state.live) || {};
+  $('liveExp').textContent = live.iso ? 'Now: ISO ' + Math.round(live.iso) + ', ' + fmtShutter(live.shutterUs) + (live.focus != null ? ', focus ' + live.focus.toFixed(3) : '') : '';
+  // zoom & crop
+  const z = c.zoom || [1, 1]; $('cZoom').min = z[0]; $('cZoom').max = z[1];
+  setRange('cZoom', s.zoom, v => (+v).toFixed(2) + '×');
+  document.querySelectorAll('#cropBtns button').forEach(b => b.classList.toggle('on', +b.dataset.crop === +(s.crop || 1)));
+  // ISP
+  const hasIsp = (c.nr && c.nr.length) || (c.edge && c.edge.length) || c.ois;
+  $('ispSec').classList.toggle('hidden', !hasIsp);
+  $('rowNr').classList.toggle('hidden', !(c.nr && c.nr.length)); fillSelect($('cNr'), (c.nr || []).map(m => ({ v: m, n: MODE_NAMES[m] || m })), s.nr);
+  $('rowEdge').classList.toggle('hidden', !(c.edge && c.edge.length)); fillSelect($('cEdge'), (c.edge || []).map(m => ({ v: m, n: MODE_NAMES[m] || m })), s.edge);
+  $('rowOis').classList.toggle('hidden', !c.ois); $('cOis').classList.toggle('on', !!s.ois);
+  updateCalText();
+  if (typeof refreshHud === 'function') refreshHud();
+}
+function setRange(id, v, fmt) {
+  const el = $(id); if (v == null) return;
+  if (document.activeElement !== el) el.value = v;
+  const vid = 'v' + id.slice(1); if ($(vid)) $(vid).textContent = fmt ? fmt(v) : v;
+}
+function focusLabel(f, cam) {
+  if (f == null) return '';
+  let t = (+f).toFixed(3);
+  // Android reports diopters (1/m). Only show a distance when the lens is calibrated.
+  if (cam.focusCalibrated && cam.minFocusDiopters) {
+    const d = f * cam.minFocusDiopters; if (d > 0.01) t += ' ≈ ' + (100 / d).toFixed(1) + ' cm';
+  }
+  return t;
+}
+
+// -------------------------------------------------------- camera controls
+$('cCamera').onchange = e => setPhone('camera', e.target.value, true);
+$('cRes').onchange = e => setPhone('res', e.target.value, true);
+$('cQ').oninput = e => { setPhone('q', +e.target.value); $('vQ').textContent = e.target.value + '%'; };
+$('cFps').oninput = e => { setPhone('fps', +e.target.value); $('vFps').textContent = e.target.value; };
+$('clCopy').onclick = () => copyText('Use the microscope-camera tools to see my workbench. First call camera_look and tell me what is in view. '
+  + 'When you command the hardware: camera_start_recording, send the command, camera_stop_recording, then compare the timed frames with what should have happened and tell me what was right or wrong. '
+  + 'Use camera_frames to look closer at any moment. If those tools are missing, run this instead: python3 /Volumes/MacStorage/Coding/claudecowork/microscope/source/tools/claude-camera/camera.py --help');
+$('cVideo').onclick = () => {
+  if (!videoOn && !canVideo()) { toast('This browser can\'t play smooth video. The normal stream keeps working.', 7000); return; }
+  setVideo(!videoOn);
+};
+$('cAutoQ').onclick = () => setPhone('autoQ', !phone.settings.autoQ, true);
+$('cSteady').onclick = () => setPhone('fixedFps', !phone.settings.fixedFps, true);
+$('cTorch').onclick = () => setPhone('torch', !phone.settings.torch, true);
+$('fAuto').onclick = () => setPhone('focusMode', 'auto', true);
+// Going to manual starts from where autofocus put the lens, so the picture doesn't jump.
+$('fManual').onclick = () => { setPhone('focus', +curFocus().toFixed(4)); setPhone('focusMode', 'manual', true); };
+function curFocus() {
+  const live = (phone.state && phone.state.live) || {};
+  return phone.settings.focusMode !== 'manual' && live.focus != null ? live.focus : (+phone.settings.focus || 0);
+}
+$('fOnce').onclick = () => send({ t: 'cmd', c: 'afLock' });
+$('cFocus').oninput = e => { if (phone.settings.focusMode !== 'manual') setPhone('focusMode', 'manual', true); setPhone('focus', +e.target.value); $('vFocus').textContent = (+e.target.value).toFixed(3); };
+document.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => stepFocus(+b.dataset.fstep));
+function stepFocus(d) {
+  const f = clamp(curFocus() + d, 0, 1);
+  if (phone.settings.focusMode !== 'manual') setPhone('focusMode', 'manual', true);
+  setPhone('focus', +f.toFixed(4)); $('cFocus').value = f; $('vFocus').textContent = f.toFixed(3);
+}
+$('eAuto').onclick = () => { setPhone('aeMode', 'auto'); setPhone('aeLock', false, true); };
+$('eManual').onclick = () => {
+  const live = (phone.state && phone.state.live) || {};
+  // Start manual from what auto exposure was using, so the picture doesn't jump.
+  if (live.iso) { setPhone('iso', Math.round(live.iso)); setPhone('shutterUs', Math.round(live.shutterUs)); }
+  setPhone('aeMode', 'manual', true);
+};
+$('eLock').onclick = () => { setPhone('aeMode', 'auto'); setPhone('aeLock', !phone.settings.aeLock, true); };
+$('cEv').oninput = e => { setPhone('ev', +e.target.value); $('vEv').textContent = (e.target.value * (phone.caps.evStep || 1)).toFixed(1); };
+$('cIso').oninput = e => { const c = phone.caps.iso; if (!c) return; const v = Math.round(logMap(+e.target.value, c[0], c[1])); setPhone('iso', v); $('vIso').textContent = v; };
+$('cShutter').oninput = e => { const c = phone.caps.shutterUs; if (!c) return; const v = Math.round(logMap(+e.target.value, c[0], c[1])); setPhone('shutterUs', v); $('vShutter').textContent = fmtShutter(v); };
+$('cWhite').onclick = () => { setTool('white'); toast('Click something that should be white or grey, like a sheet of paper under your light.', 6000); };
+$('cAwb').onchange = e => setPhone('awb', e.target.value, true);
+$('cZoom').oninput = e => { setPhone('zoom', +e.target.value); $('vZoom').textContent = (+e.target.value).toFixed(2) + '×'; };
+document.querySelectorAll('#cropBtns button').forEach(b => b.onclick = () => setPhone('crop', +b.dataset.crop, true));
+$('cNr').onchange = e => setPhone('nr', e.target.value, true);
+$('cEdge').onchange = e => setPhone('edge', e.target.value, true);
+$('cOis').onclick = () => setPhone('ois', !phone.settings.ois, true);
+
+
+// ================================================== simple / advanced + on-image controls
+function setSimple(on) {
+  $('app').classList.toggle('simple', on); $('modeBtn').textContent = on ? 'Simple' : 'Advanced'; LS.set('simple', on);
+  $('modeBtn').title = on ? 'Showing the everyday controls. Click for every control.' : 'Showing every control. Click for the everyday ones.';
+  setTimeout(resize, 50);
+}
+$('modeBtn').onclick = () => setSimple(!$('app').classList.contains('simple'));
+setSimple(LS.get('simple', true));
+function setHud(on) { $('hud').classList.toggle('hidden', !on); LS.set('hud', on); }
+$('hHide').onclick = () => { setHud(false); toast('Controls hidden. Press H to show them again.'); };
+setHud(LS.get('hud', true));
+$('hAuto').onclick = () => $('fAuto').click();
+$('hLock').onclick = () => $('fOnce').click();
+$('hFm').onclick = () => stepFocus(-0.01); $('hFp').onclick = () => stepFocus(0.01);
+$('hFocus').oninput = e => { $('cFocus').value = e.target.value; $('cFocus').oninput({ target: e.target }); };
+$('hZoom').oninput = e => { $('cZoom').value = e.target.value; $('cZoom').oninput({ target: e.target }); };
+$('hBest').onclick = () => { setPhone('zoom', +clamp(phone.caps.zoomNative || 2.4, 1, 10).toFixed(2), true); refreshCameraUi(); };
+document.querySelectorAll('[data-hz]').forEach(b => b.onclick = () => { setPhone('zoom', +b.dataset.hz, true); refreshCameraUi(); });
+$('hPhoto').onclick = () => $('bPhoto').click();
+function refreshHud() {
+  const s = phone.settings, c = phone.caps, cam = phone.cameras.find(x => x.id === s.camera) || {};
+  const manualF = s.focusMode === 'manual';
+  $('hAuto').classList.toggle('on', !manualF);
+  $('hFocus').disabled = !cam.manualFocus; $('hFm').disabled = $('hFp').disabled = !cam.manualFocus;
+  if (document.activeElement !== $('hFocus')) $('hFocus').value = curFocus();
+  const z = c.zoom || [1, 1]; $('hZoom').min = z[0]; $('hZoom').max = z[1];
+  if (s.zoom != null) { if (document.activeElement !== $('hZoom')) $('hZoom').value = s.zoom; $('hZv').textContent = (+s.zoom).toFixed(1) + '×'; }
+  const over = c.zoomNative && +s.zoom > c.zoomNative + 0.05;
+  $('hZoomTip').classList.toggle('hidden', !over);
+  $('hBest').classList.toggle('on', !!c.zoomNative && Math.abs(c.zoomNative - (+s.zoom || 1)) < 0.03); $('hBest').classList.toggle('hidden', !c.zoomNative);
+  document.querySelectorAll('[data-hz]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.hz - (+s.zoom || 1)) < 0.03));
+}
+
+// ================================================================ WebGL
+const glc = $('gl'), ovc = $('ov'), octx = ovc.getContext('2d');
+const gl = glc.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false });
+if (!gl) { $('hint').innerHTML = 'This browser has no WebGL2. Try a recent Chrome, Edge, Firefox or Safari.'; }
+const floatFbo = gl && !!gl.getExtension('EXT_color_buffer_float');
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+// Temporal average with motion reset: where the picture changed a lot, take the new frame.
+const FS_ACC = `#version 300 es
+precision highp float;
+uniform sampler2D uCur, uPrev; uniform float uA, uMotion; uniform vec2 uSize; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / uSize; uv.y = 1.0 - uv.y;
+  vec3 c = texture(uCur, uv).rgb; vec3 p = texture(uPrev, vec2(uv.x, 1.0-uv.y)).rgb;
+  float d = distance(c, p);
+  float a = d > uMotion ? 1.0 : uA;
+  o = vec4(mix(p, c, a), 1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex, uRef; uniform mat3 uM; uniform vec2 uTexel; uniform float uFlipY;
+uniform float uRad; uniform float uBright, uContrast, uGamma, uSat, uSharp, uClarity; uniform int uMode;
+uniform int uPeak, uZebra; uniform float uPeakT, uTime;
+uniform int uCmp; uniform float uMix; uniform vec2 uRefOff; uniform int uHasRef;
+out vec4 o;
+float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
+vec3 src(vec2 uv){ return texture(uTex, vec2(uv.x, uFlipY>0.5 ? 1.0-uv.y : uv.y)).rgb; }
+vec3 srcL(vec2 uv, float l){ return textureLod(uTex, vec2(uv.x, uFlipY>0.5 ? 1.0-uv.y : uv.y), l).rgb; }
+vec3 falseColor(float t){ return clamp(vec3(1.5-abs(4.0*t-3.0), 1.5-abs(4.0*t-2.0), 1.5-abs(4.0*t-1.0)), 0.0, 1.0); }
+float sobel(vec2 uv){
+  vec2 e = uTexel;
+  float tl=luma(src(uv+vec2(-e.x,-e.y))), t=luma(src(uv+vec2(0.,-e.y))), tr=luma(src(uv+vec2(e.x,-e.y)));
+  float l=luma(src(uv+vec2(-e.x,0.))), r=luma(src(uv+vec2(e.x,0.)));
+  float bl=luma(src(uv+vec2(-e.x,e.y))), b=luma(src(uv+vec2(0.,e.y))), br=luma(src(uv+vec2(e.x,e.y)));
+  float gx = -tl-2.*l-bl+tr+2.*r+br, gy = -tl-2.*t-tr+bl+2.*b+br;
+  return length(vec2(gx,gy));
+}
+void main(){
+  vec2 uv = (uM * vec3(gl_FragCoord.xy, 1.0)).xy;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { o = vec4(0.06,0.07,0.08,1.0); return; }
+  vec3 c = src(uv);
+  if (uSharp > 0.0) {
+    vec2 e = uTexel * uRad;     // wider when zoomed past the sensor's own dots, where fine edges span several of ours
+    vec3 blur = (src(uv+vec2(e.x,0.))+src(uv-vec2(e.x,0.))+src(uv+vec2(0.,e.y))+src(uv-vec2(0.,e.y)))*0.125
+              + (src(uv+e)+src(uv-e)+src(uv+vec2(e.x,-e.y))+src(uv+vec2(-e.x,e.y)))*0.0625 + c*0.25;
+    c += uSharp * (c - blur);
+  }
+  if (uClarity > 0.0) { vec3 low = srcL(uv, 5.0); c += uClarity * (c - low) * 0.7; }
+  if (uHasRef == 1 && uCmp > 0) {
+    vec2 ruv = uv - uRefOff; vec3 r = (ruv.x<0.||ruv.y<0.||ruv.x>1.||ruv.y>1.) ? vec3(0.) : texture(uRef, ruv).rgb;
+    if (uCmp == 1) c = mix(c, r, uMix);
+    else if (uCmp == 2) { float d = luma(abs(c - r)) * 4.0; c = mix(vec3(luma(c))*0.4, vec3(1.0,0.15,0.1), clamp(d,0.,1.)); }
+    else if (uCmp == 3) { if (uv.x > uMix) c = r; if (abs(uv.x-uMix) < uTexel.x*1.5) c = vec3(1.0,0.8,0.0); }
+    else if (uCmp == 4) { if (fract(uTime*2.0) < 0.5) c = r; }
+  }
+  c = (c - 0.5) * uContrast + 0.5 + uBright;
+  c = pow(clamp(c, 0.0, 1.0), vec3(1.0/uGamma));
+  float L = luma(c);
+  c = mix(vec3(L), c, uSat);
+  if (uMode == 1) c = vec3(L);
+  else if (uMode == 2) c = 1.0 - c;
+  else if (uMode == 3) c = falseColor(L);
+  else if (uMode == 4) { float s = sobel(uv); c = vec3(clamp(s*1.5, 0.0, 1.0)); }
+  else if (uMode == 5) c = vec3(c.r); else if (uMode == 6) c = vec3(c.g); else if (uMode == 7) c = vec3(c.b);
+  if (uPeak == 1) { float s = sobel(uv); if (s > uPeakT) c = mix(c, vec3(1.0,0.1,0.6), clamp((s-uPeakT)*6.0+0.5,0.,1.)); }
+  if (uZebra == 1) {
+    float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 10.0));
+    vec3 raw = src(uv);
+    if (max(raw.r, max(raw.g, raw.b)) > 0.985 && stripe > 0.5) c = vec3(1.0,0.2,0.2);
+    if (luma(raw) < 0.02 && stripe > 0.5) c = vec3(0.2,0.4,1.0);
+  }
+  o = vec4(clamp(c,0.,1.), 1.0);
+}`;
+function mkProg(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+let prog, accProg, quad, texFrame, texRef, acc = [null, null], accIdx = 0, accW = 0, accH = 0, resetAccum = true;
+function mkTex(filterMip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterMip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+if (gl) {
+  prog = mkProg(VS, FS); accProg = mkProg(VS, FS_ACC);
+  quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  texFrame = mkTex(true); texRef = mkTex(false);
+}
+function ensureAcc(w, h) {
+  if (accW === w && accH === h && acc[0]) return;
+  for (const a of acc) if (a) { gl.deleteTexture(a.t); gl.deleteFramebuffer(a.f); }
+  for (let i = 0; i < 2; i++) {
+    const t = mkTex(true);
+    if (floatFbo) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    acc[i] = { t, f };
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  accW = w; accH = h; resetAccum = true;
+}
+function uploadFrame(bmp) {
+  if (!gl) return;
+  gl.bindTexture(gl.TEXTURE_2D, texFrame);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  if (look.denoise > 1) {
+    ensureAcc(bmp.width, bmp.height);
+    const src = acc[accIdx], dst = acc[1 - accIdx];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, accW, accH);
+    gl.useProgram(accProg.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texFrame); gl.uniform1i(accProg.u.uCur, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(accProg.u.uPrev, 1);
+    gl.uniform1f(accProg.u.uA, resetAccum ? 1.0 : 1.0 / look.denoise);
+    gl.uniform1f(accProg.u.uMotion, 0.18);
+    gl.uniform2f(accProg.u.uSize, accW, accH);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.generateMipmap(gl.TEXTURE_2D);
+    accIdx = 1 - accIdx; resetAccum = false;
+  }
+}
+
+// View transform: canvas pixel (gl_FragCoord, origin bottom-left) -> image uv (origin top-left).
+// How far past the sensor's own detail the lens zoom is: 1 = every dot is real, 3 = each real dot is spread over three.
+// Counted in dots of the picture we get: the phone may cut the picture out instead of enlarging it.
+const overZoom = () => { const st = phone.stream || {}, full = st.fullW ? st.fullW * cropRect().w : frameW; return (+phone.settings.zoom || 1) / (phone.caps.zoomNative || 2.4) * (full && frameW ? Math.min(1, frameW / full) : 1); };
+function dispSize() { const r = look.rot % 180 !== 0; return r ? [frameH, frameW] : [frameW, frameH]; }
+function fitView() {
+  const [dw, dh] = dispSize(); if (!dw) return;
+  const W = glc.width, H = glc.height;
+  view.zoom = Math.min(W / dw, H / dh); view.panX = 0; view.panY = 0; view.fit = true; stab.px = stab.py = 0;
+}
+// Screen (CSS px * dpr, origin top-left) -> image uv. Inverse of drawing.
+function screenToUv(sx, sy) {
+  const W = glc.width, H = glc.height, [dw, dh] = dispSize();
+  // to display-image pixel coords (rotated space), centred
+  let x = (sx - W / 2 - view.panX) / view.zoom, y = (sy - H / 2 - view.panY) / view.zoom;
+  // display space -> unrotated, unmirrored frame space
+  let u, v; const r = ((look.rot % 360) + 360) % 360;
+  if (r === 0) { u = x; v = y; } else if (r === 90) { u = y; v = -x; } else if (r === 180) { u = -x; v = -y; } else { u = -y; v = x; }
+  if (look.mirH) u = -u; if (look.mirV) v = -v;
+  return [u / frameW + 0.5, v / frameH + 0.5];
+}
+function uvToScreen(u, v) {
+  const W = glc.width, H = glc.height;
+  let x = (u - 0.5) * frameW, y = (v - 0.5) * frameH;
+  if (look.mirH) x = -x; if (look.mirV) y = -y;
+  let dx, dy; const r = ((look.rot % 360) + 360) % 360;
+  if (r === 0) { dx = x; dy = y; } else if (r === 90) { dx = -y; dy = x; } else if (r === 180) { dx = -x; dy = -y; } else { dx = y; dy = -x; }
+  return [dx * view.zoom + W / 2 + view.panX, dy * view.zoom + H / 2 + view.panY];
+}
+function viewMatrix() {
+  // uv = A * [fx, fy, 1] where fy is from bottom. Build from screenToUv by sampling 3 points (it is affine).
+  const H = glc.height;
+  const p0 = screenToUv(0, H), px = screenToUv(1, H), py = screenToUv(0, H - 1);
+  // column-major mat3
+  return new Float32Array([px[0] - p0[0], px[1] - p0[1], 0, py[0] - p0[0], py[1] - p0[1], 0, p0[0], p0[1], 1]);
+}
+
+let needsRender = true, startT = performance.now();
+function resize() {
+  const r = $('stage').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  for (const c of [glc, ovc]) { c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); }
+  if (view.fit) fitView(); needsRender = true;
+}
+window.addEventListener('resize', resize);
+
+function render() {
+  requestAnimationFrame(render);
+  if (cmp.mode === 4 && cmp.has) needsRender = true;
+  if (!needsRender || !gl) return; needsRender = false;
+  gl.viewport(0, 0, glc.width, glc.height);
+  gl.clearColor(0.06, 0.07, 0.08, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (haveFrame) {
+    gl.useProgram(prog.p); const u = prog.u;
+    const useAcc = look.denoise > 1 && acc[0];
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, useAcc ? acc[accIdx].t : texFrame); gl.uniform1i(u.uTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texRef); gl.uniform1i(u.uRef, 1);
+    gl.uniform1f(u.uFlipY, useAcc ? 1 : 0);   // FBO textures are stored bottom-up
+    gl.uniformMatrix3fv(u.uM, false, viewMatrix());
+    gl.uniform2f(u.uTexel, 1 / frameW, 1 / frameH);
+    gl.uniform1f(u.uRad, clamp(overZoom() * 1.4, 1, 6));
+    gl.uniform1f(u.uBright, look.bright); gl.uniform1f(u.uContrast, look.contrast); gl.uniform1f(u.uGamma, look.gamma);
+    gl.uniform1f(u.uSat, look.sat); gl.uniform1f(u.uSharp, frozen && enhanced ? 0 : look.sharp); gl.uniform1f(u.uClarity, look.clarity);
+    gl.uniform1i(u.uMode, +look.mode); gl.uniform1i(u.uPeak, look.peak ? 1 : 0); gl.uniform1f(u.uPeakT, look.peakT);
+    gl.uniform1i(u.uZebra, look.zebra ? 1 : 0); gl.uniform1f(u.uTime, (performance.now() - startT) / 1000);
+    gl.uniform1i(u.uCmp, cmp.mode); gl.uniform1f(u.uMix, cmp.mix); gl.uniform2f(u.uRefOff, cmp.dx, cmp.dy); gl.uniform1i(u.uHasRef, cmp.has ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  drawOverlay();
+  if (recorder) compositeInto(recCanvas);
+}
+// The accumulation pass reads uCur flipped (top-left origin) and writes bottom-up; render reads it with uFlipY.
+
+// ============================================================== overlay
+const dpr = () => window.devicePixelRatio || 1;
+function cropRect() { const c = phone.stream && phone.stream.crop; return c && c.w ? c : { x: 0, y: 0, w: 1, h: 1 }; }
+// frame uv <-> full-frame normalised (accounts for the phone's sensor crop)
+function uvToFull(u, v) { const c = cropRect(); return [c.x + u * c.w, c.y + v * c.h]; }
+function fullToUv(x, y) { const c = cropRect(); return [(x - c.x) / c.w, (y - c.y) / c.h]; }
+function fullToScreen(x, y) { const [u, v] = fullToUv(x, y); return uvToScreen(u, v); }
+
+function calKey() { return 'cal.' + (phone.state ? (phone.state.device || '') + '.' + phone.settings.camera : ''); }
+// Calibration stores K = millimetres spanned by the full, unzoomed frame width.
+function mmPerFrameWidth() {
+  const list = LS.get(calKey(), []); if (!list.length) return 0;
+  const f = +phone.settings.focus || 0;
+  let best = list[0]; for (const c of list) if (Math.abs(c.focus - f) < Math.abs(best.focus - f)) best = c;
+  return best.k / (+phone.settings.zoom || 1) * (best.zoom || 1);
+}
+// mm per stream pixel, horizontally
+function mmPerPx() { const k = mmPerFrameWidth(); return k && frameW ? k * cropRect().w / frameW : 0; }
+function updateCalText() {
+  const list = LS.get(calKey(), []);
+  $('calTxt').textContent = list.length ? `Calibrated (${list.length} point${list.length > 1 ? 's' : ''}). Now ${(mmPerPx() * 1000).toFixed(2)} µm per pixel, field of view ${(mmPerPx() * frameW).toFixed(2)} mm wide.` :
+    'Not calibrated. Put a ruler under the lens, pick ⟷ and drag across a known length.';
+}
+function fmtLen(px) {
+  const k = mmPerPx(); if (!k) return Math.round(px) + ' px';
+  const mm = px * k; return mm < 1 ? (mm * 1000).toFixed(0) + ' µm' : mm.toFixed(mm < 10 ? 3 : 2) + ' mm';
+}
+// pixel distance in stream pixels between two full-frame points
+function fullDistPx(a, b) { const c = cropRect(); return Math.hypot((b[0] - a[0]) / c.w * frameW, (b[1] - a[1]) / c.h * frameH); }
+
+let drag = null; // {kind, start, cur}
+function drawOverlay() {
+  const W = ovc.width, H = ovc.height, d = dpr();
+  octx.clearRect(0, 0, W, H);
+  if (!haveFrame) return;
+  octx.save();
+  octx.lineWidth = 1.5 * d; octx.font = `${12 * d}px -apple-system,Segoe UI,sans-serif`;
+  const [x0, y0] = uvToScreen(0, 0), [x1, y1] = uvToScreen(1, 1);
+  const left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bot = Math.max(y0, y1);
+  if (look.grid) {
+    octx.strokeStyle = 'rgba(255,255,255,0.28)'; octx.beginPath();
+    for (let i = 1; i < 10; i++) { const x = left + (right - left) * i / 10, y = top + (bot - top) * i / 10; octx.moveTo(x, top); octx.lineTo(x, bot); octx.moveTo(left, y); octx.lineTo(right, y); }
+    octx.stroke();
+  }
+  if (look.cross) {
+    const cx = (left + right) / 2, cy = (top + bot) / 2, r = Math.min(right - left, bot - top) * 0.08;
+    octx.strokeStyle = 'rgba(0,255,200,0.85)'; octx.beginPath();
+    octx.moveTo(left, cy); octx.lineTo(cx - r * 0.3, cy); octx.moveTo(cx + r * 0.3, cy); octx.lineTo(right, cy);
+    octx.moveTo(cx, top); octx.lineTo(cx, cy - r * 0.3); octx.moveTo(cx, cy + r * 0.3); octx.lineTo(cx, bot);
+    octx.stroke(); octx.beginPath(); octx.arc(cx, cy, r, 0, Math.PI * 2); octx.stroke();
+  }
+  // measurements & labels
+  for (const m of marks) drawMark(m);
+  drawReadBoxes();
+  if (drag && (drag.kind === 'measure' || drag.kind === 'cal')) drawMark({ type: 'line', a: drag.start, b: drag.cur, cal: drag.kind === 'cal' });
+  if (drag && drag.kind === 'ocr') {
+    const [ax, ay] = fullToScreen(...drag.start), [bx, by] = fullToScreen(...drag.cur);
+    octx.strokeStyle = '#f0b429'; octx.setLineDash([6 * d, 4 * d]); octx.strokeRect(ax, ay, bx - ax, by - ay); octx.setLineDash([]);
+  }
+  if (look.scale) drawScaleBar(W, H, d);
+  if (look.info && !$('app').classList.contains('only')) {
+    const s = phone.settings || {};
+    const lines = [];
+    if (frozen) lines.push('FROZEN');
+    if (cmp.mode && cmp.has) lines.push('COMPARE: ' + ['', 'blend', 'difference', 'wipe', 'flicker'][cmp.mode]);
+    if (stackRunning) lines.push('STACKING…');
+    lines.push(`view ${(view.zoom * 100).toFixed(0)}% (100% = 1:1 pixels)` + (s.crop > 1 ? ` · crop ${s.crop}×` : '') + (s.zoom > 1 ? ` · lens zoom ${(+s.zoom).toFixed(1)}×` : ''));
+    octx.fillStyle = 'rgba(0,0,0,0.5)'; octx.fillRect(8 * d, 8 * d, 230 * d, (lines.length * 16 + 8) * d);
+    octx.fillStyle = '#fff'; lines.forEach((l, i) => octx.fillText(l, 14 * d, (24 + i * 16) * d));
+  }
+  octx.restore();
+}
+function drawMark(m) {
+  const d = dpr();
+  if (m.type === 'line') {
+    const [ax, ay] = fullToScreen(...m.a), [bx, by] = fullToScreen(...m.b);
+    octx.strokeStyle = m.cal ? '#f0b429' : '#39c5bb'; octx.fillStyle = octx.strokeStyle;
+    octx.beginPath(); octx.moveTo(ax, ay); octx.lineTo(bx, by); octx.stroke();
+    for (const [x, y] of [[ax, ay], [bx, by]]) { octx.beginPath(); octx.arc(x, y, 3 * d, 0, 7); octx.fill(); }
+    const label = m.cal ? 'calibrate' : fmtLen(fullDistPx(m.a, m.b));
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const tw = octx.measureText(label).width;
+    octx.fillStyle = 'rgba(0,0,0,0.65)'; octx.fillRect(mx + 6 * d, my - 16 * d, tw + 8 * d, 18 * d);
+    octx.fillStyle = '#fff'; octx.fillText(label, mx + 10 * d, my - 3 * d);
+  } else if (m.type === 'text') {
+    const [x, y] = fullToScreen(...m.a);
+    octx.fillStyle = '#f0b429'; octx.beginPath(); octx.arc(x, y, 3 * d, 0, 7); octx.fill();
+    octx.font = `bold ${14 * d}px -apple-system,Segoe UI,sans-serif`;
+    const tw = octx.measureText(m.text).width;
+    octx.fillStyle = 'rgba(0,0,0,0.65)'; octx.fillRect(x + 6 * d, y - 18 * d, tw + 8 * d, 20 * d);
+    octx.fillStyle = '#fff'; octx.fillText(m.text, x + 10 * d, y - 3 * d);
+    octx.font = `${12 * d}px -apple-system,Segoe UI,sans-serif`;
+  }
+}
+function drawScaleBar(W, H, d) {
+  const k = mmPerPx(); if (!k) return;
+  // screen px per mm
+  const pxPerMm = view.zoom / k;
+  const target = 160 * d / pxPerMm; // mm in ~160 css px
+  const steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50];
+  let mm = steps[0]; for (const s of steps) if (s <= target) mm = s;
+  const len = mm * pxPerMm, x = W - len - 24 * d, y = H - 24 * d;
+  octx.fillStyle = 'rgba(0,0,0,0.55)'; octx.fillRect(x - 8 * d, y - 22 * d, len + 16 * d, 32 * d);
+  octx.fillStyle = '#fff'; octx.fillRect(x, y, len, 4 * d);
+  const label = mm < 1 ? (mm * 1000) + ' µm' : mm + ' mm';
+  octx.fillText(label, x + len / 2 - octx.measureText(label).width / 2, y - 6 * d);
+}
+
+// ========================================================= pointer input
+function evPos(e) { const r = ovc.getBoundingClientRect(), d = dpr(); return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; }
+function evFull(e) { const [sx, sy] = evPos(e); const [u, v] = screenToUv(sx, sy); return uvToFull(u, v); }
+ovc.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.altKey) { stepFocus(e.deltaY < 0 ? 0.002 : -0.002); return; }
+  const [sx, sy] = evPos(e), W = glc.width, H = glc.height;
+  const f = Math.exp(-e.deltaY * 0.0015);
+  const nz = clamp(view.zoom * f, 0.05, 64);
+  // keep point under cursor fixed
+  view.panX = sx - W / 2 - (sx - W / 2 - view.panX) * nz / view.zoom;
+  view.panY = sy - H / 2 - (sy - H / 2 - view.panY) * nz / view.zoom;
+  view.zoom = nz; view.fit = false; needsRender = true;
+}, { passive: false });
+// pinch-zoom on touch screens
+const touches = new Map(); let pinch = null;
+ovc.addEventListener('pointerdown', e => {
+  ovc.setPointerCapture(e.pointerId); touches.set(e.pointerId, evPos(e));
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: view.zoom }; drag = null; return; }
+  if (tool === 'pan') drag = { kind: 'pan', last: evPos(e) };
+  else if (tool === 'measure' || tool === 'cal' || tool === 'ocr') { const p = evFull(e); drag = { kind: tool, start: p, cur: p }; }
+  else if (tool === 'text') { const p = evFull(e); const t = prompt('Label text (e.g. R12, C4, bad joint):'); if (t) { marks.push({ type: 'text', a: p, text: t }); saveMarks(); } }
+  else if (tool === 'white') { const [u, v] = screenToUv(...evPos(e)); send({ t: 'cmd', c: 'white', x: clamp(u, 0, 1), y: clamp(v, 0, 1) }); toast('Setting the colours…', 4000); setTool('pan'); }
+  else if (tool === 'focuspt') focusAt(evFull(e));
+});
+ovc.addEventListener('pointermove', e => {
+  const p = evPos(e);
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, p);
+  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; view.zoom = clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 0.05, 64); view.fit = false; needsRender = true; return; }
+  if (haveFrame) { const [u, v] = screenToUv(...p); $('stCursor').textContent = (u >= 0 && u <= 1 && v >= 0 && v <= 1) ? `x ${Math.round(u * frameW)} y ${Math.round(v * frameH)}` : ''; }
+  if (!drag) return;
+  if (drag.kind === 'pan') { view.panX += p[0] - drag.last[0]; view.panY += p[1] - drag.last[1]; drag.last = p; view.fit = false; }
+  else drag.cur = evFull(e);
+  needsRender = true;
+});
+function endPointer(e) {
+  touches.delete(e.pointerId); if (touches.size < 2) pinch = null;
+  if (!drag) return; const d = drag; drag = null; needsRender = true;
+  if (d.kind === 'measure' && fullDistPx(d.start, d.cur) > 3) { marks.push({ type: 'line', a: d.start, b: d.cur }); saveMarks(); }
+  else if (d.kind === 'cal' && fullDistPx(d.start, d.cur) > 10) {
+    const mm = parseFloat(prompt('How many millimetres is that line? (e.g. 1 or 2.54)', '1'));
+    if (mm > 0) {
+      const px = fullDistPx(d.start, d.cur);
+      // K = mm across the full unzoomed frame width
+      const k = mm / px * frameW / cropRect().w;
+      const list = LS.get(calKey(), []).filter(c => Math.abs(c.focus - (+phone.settings.focus || 0)) > 0.01);
+      list.push({ k, focus: +phone.settings.focus || 0, zoom: +phone.settings.zoom || 1, t: Date.now() });
+      LS.set(calKey(), list); updateCalText(); toast('Calibrated: ' + (mm / px * 1000).toFixed(2) + ' µm per pixel'); setTool('measure');
+    }
+  } else if (d.kind === 'ocr' && fullDistPx(d.start, d.cur) > 8) runOcr(d.start, d.cur);
+}
+ovc.addEventListener('pointerup', endPointer); ovc.addEventListener('pointercancel', endPointer);
+ovc.addEventListener('dblclick', e => focusAt(evFull(e)));
+function focusAt(p) { send({ t: 'cmd', c: 'af', x: clamp(p[0], 0, 1), y: clamp(p[1], 0, 1) }); toast('Focusing there…', 1200); }
+let clearedMarks = null;   // what "Remove all" took away, until something new is drawn
+function saveMarks() { if (marks.length) clearedMarks = null; LS.set('marks', marks); needsRender = true; refreshMarkBar(); }
+function removeLastMark() {
+  if (!marks.length && clearedMarks) { marks = clearedMarks; saveMarks(); return; }
+  if (marks.length) { marks.pop(); saveMarks(); }
+}
+function clearMarks() { if (!marks.length) return; clearedMarks = marks; marks = []; saveMarks(); }
+function refreshMarkBar() {
+  const drawing = tool === 'measure' || tool === 'text';
+  $('markBar').classList.toggle('hidden', !marks.length && !drawing && !clearedMarks);
+  $('markTxt').textContent = marks.length ? marks.length + (marks.length === 1 ? ' mark' : ' marks') : clearedMarks ? 'All removed' : tool === 'text' ? 'Click to add a label' : 'Drag to measure';
+  $('kUndo').textContent = !marks.length && clearedMarks ? 'Bring back' : 'Remove last';
+  $('kUndo').disabled = !marks.length && !clearedMarks; $('kClear').disabled = !marks.length;
+  $('kCal').classList.toggle('hidden', !!mmPerPx() || tool === 'cal' || !(tool === 'measure' || marks.some(m => m.type === 'line')));
+  $('kDone').classList.toggle('hidden', !drawing && !clearedMarks);
+}
+
+function setTool(t) {
+  tool = t;
+  const map = { pan: 'tPan', measure: 'tMeasure', cal: 'tCal', text: 'tText', ocr: 'tOcr', focuspt: 'tFocusPt' };
+  for (const k in map) $(map[k]).classList.toggle('on', k === t);
+  ovc.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
+  if (t === 'pan') clearedMarks = null;
+  refreshMarkBar();
+}
+$('tPan').onclick = () => setTool('pan'); $('tMeasure').onclick = () => setTool('measure'); $('tCal').onclick = () => setTool('cal');
+$('tText').onclick = () => setTool('text'); $('tOcr').onclick = () => { setTool('ocr'); if (phone.caps.read) readText(); }; $('tFocusPt').onclick = () => setTool('focuspt');
+$('mClear').onclick = $('kClear').onclick = clearMarks; $('kDone').onclick = () => setTool('pan'); refreshMarkBar();
+$('kCal').onclick = () => { setTool('cal'); toast('Drag across something you know the length of, like 10 mm on a ruler.', 5000); };
+$('mUndo').onclick = $('kUndo').onclick = removeLastMark;
+$('mCalClear').onclick = () => { LS.set(calKey(), []); updateCalText(); needsRender = true; };
+
+// ============================================================ look panel
+function bindLook(id, key, fmt) {
+  const el = $(id), vid = 'v' + id.slice(1);
+  el.value = look[key];
+  const show = () => { if ($(vid)) $(vid).textContent = fmt ? fmt(+el.value) : el.value; };
+  show();
+  el.oninput = () => { look[key] = +el.value; show(); LS.set('look', look); if (key === 'denoise') resetAccum = true; needsRender = true; };
+}
+bindLook('aBright', 'bright', v => v.toFixed(2)); bindLook('aContrast', 'contrast', v => v.toFixed(2)); bindLook('aGamma', 'gamma', v => v.toFixed(2));
+bindLook('aSat', 'sat', v => v.toFixed(2)); bindLook('aSharp', 'sharp', v => v.toFixed(2)); bindLook('aClarity', 'clarity', v => v.toFixed(2));
+bindLook('aDenoise', 'denoise', v => v <= 1 ? 'off' : v + ' frames');
+$('oPeakT').value = look.peakT; $('oPeakT').oninput = e => { look.peakT = +e.target.value; LS.set('look', look); needsRender = true; };
+$('vMode').value = look.mode; $('vMode').onchange = e => { look.mode = +e.target.value; LS.set('look', look); needsRender = true; };
+$('aReset').onclick = () => {
+  Object.assign(look, { bright: 0, contrast: 1, gamma: 1, sat: 1, sharp: 0.6, clarity: 0, denoise: 1, mode: 0 });
+  for (const [id, k] of [['aBright', 'bright'], ['aContrast', 'contrast'], ['aGamma', 'gamma'], ['aSat', 'sat'], ['aSharp', 'sharp'], ['aClarity', 'clarity'], ['aDenoise', 'denoise']]) { $(id).value = look[k]; $(id).oninput(); }
+  $('vMode').value = 0; LS.set('look', look); needsRender = true;
+};
+function toggleLook(id, key) {
+  const b = $(id); b.classList.toggle('on', !!look[key]);
+  b.onclick = () => { look[key] = !look[key]; b.classList.toggle('on', look[key]); LS.set('look', look); needsRender = true; };
+}
+toggleLook('oGrid', 'grid'); toggleLook('oCross', 'cross'); toggleLook('oScale', 'scale'); toggleLook('oPeak', 'peak'); toggleLook('oZebra', 'zebra'); toggleLook('oInfo', 'info');
+toggleLook('vMirH', 'mirH'); toggleLook('vMirV', 'mirV');
+
+// ---------------------------------------------------------------- presets
+// Tuned on a real board (Kingston laptop memory, Dec 22 2026).
+const PLAIN = { mode: 0, sharp: 0.6, contrast: 1, clarity: 0, denoise: 1, bright: 0, gamma: 1, sat: 1 };
+const PRESETS = {
+  live:    { ev: -0.3, look: { ...PLAIN, contrast: 1.05, clarity: 0.2, gamma: 1.1 }, steady: true, lockAe: true, afLock: true, tip: 'For soldering. Focus and brightness are locked so the iron and your hands don\'t upset them. Clear the view before choosing it.' },
+  pcb:     { ev: 0,    look: { ...PLAIN, contrast: 1.05, clarity: 0.2 }, steady: true, tip: 'Natural colours for looking over the whole board.' },
+  close:   { ev: 0,    look: { ...PLAIN, sharp: 0.9, contrast: 1.1, clarity: 0.4, denoise: 3, gamma: 1.15, sat: 1.1 }, steady: true, tip: 'Crisper small parts. Moving things may blur slightly.' },
+  solder:  { ev: -0.7, look: { ...PLAIN, sharp: 0.8, contrast: 1.05, clarity: 0.45, denoise: 3, gamma: 1.35 }, steady: true, tip: 'Holds back shine on solder, and lifts the shadows around it.' },
+  ic:      { ev: 0,    look: { ...PLAIN, mode: 1, sharp: 1.2, contrast: 1.35, clarity: 0.5, denoise: 6, bright: 0.02, gamma: 1.6 }, steady: true, tip: 'Black and white, with faint chip print brought out. Keep the board still.' },
+  scratch: { ev: 0,    look: { ...PLAIN, mode: 1, sharp: 1.3, contrast: 1.15, clarity: 1.5, denoise: 8, gamma: 1.25 }, steady: true, tip: 'Brings out fine lines: tracks, cracks, scratches. A light from the side helps a lot. Keep the board still.' },
+  dark:    { ev: 0.7,  look: { ...PLAIN, sharp: 0.4, denoise: 6, gamma: 1.1 }, steady: false, tip: 'Brighter and less grainy, but slower. More light is always better.' },
+  raw:     { ev: 0,    look: { ...PLAIN, sharp: 0 }, steady: true, tip: 'Exactly what the camera sends. The viewer adds no sharpening or filters.' },
+  reset:   { ev: 0,    look: { ...PLAIN }, steady: true, tip: 'Everything back to normal, with light sharpening.' }
+};
+function applyPreset(name) {
+  const P = PRESETS[name]; if (!P) return;
+  presetName = name; presetAt = Date.now(); LS.set('preset', name);
+  const step = phone.caps.evStep || 1;
+  setPhone('aeMode', 'auto'); setPhone('aeLock', false);
+  setPhone('ev', Math.round(P.ev / step));
+  if (phone.caps.fixedFps) setPhone('fixedFps', !!P.steady);
+  Object.assign(look, P.look);
+  for (const [id, k] of [['aBright', 'bright'], ['aContrast', 'contrast'], ['aGamma', 'gamma'], ['aSat', 'sat'], ['aSharp', 'sharp'], ['aClarity', 'clarity'], ['aDenoise', 'denoise']]) { $(id).value = look[k]; $(id).oninput(); }
+  $('vMode').value = look.mode;
+  for (const [id, k] of [['oZebra', 'zebra'], ['oPeak', 'peak']]) if (!!look[k] !== !!P[k]) $(id).click();
+  LS.set('look', look); needsRender = true; resetAccum = true;
+  flushSet();
+  if (P.afLock) send({ t: 'cmd', c: 'afLock' }); else setPhone('focusMode', 'auto', true);
+  // Lock only after the brightness has settled at the new level.
+  if (P.lockAe) setTimeout(() => { if (presetName === name && phone.settings.aeMode !== 'manual') setPhone('aeLock', true, true); }, 1500);
+  refreshPreset(); toast('Setup: ' + presetLabel(name));
+}
+let presetName = LS.get('preset', ''), presetAt = 0;
+const presetLabel = n => { const o = $('cPreset').querySelector(`option[value="${n}"]`); return o ? o.textContent.split(' (')[0] : ''; };
+function presetMatches(P) {
+  const s = phone.settings;
+  return Object.keys(P.look).every(k => look[k] === P.look[k]) && !!look.zebra === !!P.zebra && !!look.peak === !!P.peak &&
+    s.aeMode !== 'manual' && !!s.aeLock === !!P.lockAe && +s.ev === Math.round(P.ev / (phone.caps.evStep || 1)) &&
+    (!phone.caps.fixedFps || !!s.fixedFps === !!P.steady);
+}
+// Keep showing the chosen setup; mark it once something it set has been changed by hand.
+function refreshPreset() {
+  const sel = $('cPreset'), P = PRESETS[presetName];
+  if (document.activeElement === sel && sel._open) return;
+  $('presetTip').textContent = P ? P.tip : ''; $('presetTip').classList.toggle('hidden', !P);
+  if (!P) { sel.value = ''; return; }
+  // Give the phone a moment to report the new settings back before comparing.
+  if (!phone.state || Date.now() - presetAt < 3000 || presetMatches(P)) { sel.value = presetName; return; }
+  $('presetChanged').textContent = presetLabel(presetName) + ' (changed)'; sel.value = 'changed';
+}
+$('cPreset').onpointerdown = () => { $('cPreset')._open = true; };
+$('cPreset').onblur = () => { $('cPreset')._open = false; };
+$('cPreset').onchange = e => {
+  const n = e.target.value; e.target._open = false;
+  if (!PRESETS[n]) { refreshPreset(); return; }
+  applyPreset(n);
+};
+refreshPreset(); setInterval(refreshPreset, 1000);
+function setRot(r) { look.rot = ((r % 360) + 360) % 360; $('vRot').textContent = look.rot + '°'; LS.set('look', look); if (view.fit) fitView(); needsRender = true; }
+$('vRotL').onclick = () => setRot(look.rot - 90); $('bRot').onclick = $('vRotR').onclick = () => setRot(look.rot + 90); setRot(look.rot);
+$('panelBtn').onclick = () => { const a = $('app'); if (innerWidth <= 760) a.classList.toggle('showpanel'); else a.classList.toggle('nopanel'); setTimeout(resize, 50); };
+
+// histogram, 4x per second
+const hc = document.createElement('canvas'); hc.width = 160; hc.height = 90; const hctx = hc.getContext('2d', { willReadFrequently: true });
+setInterval(() => {
+  if (!haveFrame || !lastBitmap) return;
+  try { hctx.drawImage(lastBitmap, 0, 0, hc.width, hc.height); } catch (e) { return; }
+  const px = hctx.getImageData(0, 0, hc.width, hc.height).data, bins = new Uint32Array(256);
+  let hi = 0, lo = 0, n = px.length / 4;
+  for (let i = 0; i < px.length; i += 4) { const l = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8; bins[l]++; if (Math.max(px[i], px[i + 1], px[i + 2]) >= 252) hi++; if (l <= 4) lo++; }
+  const c = $('histo').getContext('2d'), H = 60; c.clearRect(0, 0, 256, H);
+  let mx = 1; for (let i = 2; i < 254; i++) mx = Math.max(mx, bins[i]);
+  c.fillStyle = '#39c5bb'; for (let i = 0; i < 256; i++) { const h = Math.min(H, bins[i] / mx * H); c.fillRect(i, H - h, 1, h); }
+  $('histoTxt').textContent = `Blown highlights ${(hi / n * 100).toFixed(1)}% · crushed shadows ${(lo / n * 100).toFixed(1)}%`;
+}, 250);
+
+// ======================================================= capture & record
+function compositeInto(canvas) {
+  if (canvas.width !== glc.width || canvas.height !== glc.height) { canvas.width = glc.width; canvas.height = glc.height; }
+  const c = canvas.getContext('2d'); c.drawImage(glc, 0, 0); c.drawImage(ovc, 0, 0);
+}
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+function download(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function snapshot() {
+  if (!haveFrame) return;
+  const c = document.createElement('canvas'); viewImage(c);
+  c.toBlob(b => { download(URL.createObjectURL(b), 'microscope_' + stamp() + '.png'); toast('Saved PNG'); }, 'image/png');
+}
+$('bSnap').onclick = snapshot;
+$('bPhoto').onclick = () => { send({ t: 'cmd', c: 'capture' }); toast('Taking a full-resolution photo on the phone…'); };
+const photoWaiters = [];
+function onPhoto(m) {
+  const host = $('host').value.trim();
+  if (photoWaiters.length) { photoWaiters.shift()(m); return; }   // a batch is collecting it
+  toast(`Photo saved on the phone (${m.w}×${m.h}). Downloading a copy…`, 3500);
+  fetch('http://' + host + m.url).then(r => r.blob()).then(b => download(URL.createObjectURL(b), m.name)).catch(() => window.open('http://' + host + m.url));
+}
+// ------------------------------------------------ measuring movement between frames
+const greyC = document.createElement('canvas'), greyX = greyC.getContext('2d', { willReadFrequently: true });
+function greyOf(bmp, w) {
+  const h = Math.round(w * bmp.height / bmp.width); if (greyC.width !== w || greyC.height !== h) { greyC.width = w; greyC.height = h; }
+  greyX.drawImage(bmp, 0, 0, w, h); const d = greyX.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+  for (let i = 0, k = 0; k < g.length; i += 4, k++) g[k] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  return { g, w, h };
+}
+/** How far B has moved against A, in B's dots, to a fraction of a dot. null when they don't match. */
+function moved(A, B, dx = 0, dy = 0) {
+  const { g: a, w, h } = A, b = B.g; let err = 0, n = 0;
+  for (let it = 0; it < 12; it++) {
+    let xx = 0, yy = 0, xy = 0, xt = 0, yt = 0; err = 0; n = 0;
+    const fx = Math.floor(dx), fy = Math.floor(dy), ax = dx - fx, ay = dy - fy;
+    for (let y = 4; y < h - 4; y += 2) for (let x = 4; x < w - 4; x += 2) {
+      const X = x + fx, Y = y + fy; if (X < 1 || Y < 1 || X >= w - 2 || Y >= h - 2) continue;
+      const q = Y * w + X, v = (b[q] * (1 - ax) + b[q + 1] * ax) * (1 - ay) + (b[q + w] * (1 - ax) + b[q + w + 1] * ax) * ay;
+      const p = y * w + x, gx = (a[p + 1] - a[p - 1]) / 2, gy = (a[p + w] - a[p - w]) / 2, t = v - a[p];
+      if (Math.abs(t) > 60) continue;         // a hand or an iron, not the board
+      xx += gx * gx; yy += gy * gy; xy += gx * gy; xt += gx * t; yt += gy * t; err += Math.abs(t); n++;
+    }
+    const det = xx * yy - xy * xy; if (det < 1e-3 || n < 200) return null;
+    const ux = (yy * xt - xy * yt) / det, uy = (xx * yt - xy * xt) / det; dx -= ux; dy -= uy;
+    if (Math.abs(dx) > w / 4 || Math.abs(dy) > h / 4) return null;
+    if (Math.abs(ux) + Math.abs(uy) < 0.004) break;
+  }
+  return { dx, dy, err: err / n };
+}
+// ------------------------------------------------ stabiliser: shifts the view against the sway, lets slow moves through
+function steady(bmp) {
+  const g = greyOf(bmp, 240), k = bmp.width / 240;
+  if (!stab.ref) { stab.ref = g; return; }
+  const m = moved(stab.ref, g, stab.lx || 0, stab.ly || 0);
+  if (!m) { stab.ref = g; stab.lx = stab.ly = 0; stab.bx = stab.sx; stab.by = stab.sy; }
+  else { stab.lx = m.dx; stab.ly = m.dy; if (Math.hypot(m.dx, m.dy) > 14) { stab.ref = g; stab.bx += m.dx; stab.by += m.dy; stab.lx = stab.ly = 0; } }
+  const tx = stab.bx + (stab.lx || 0), ty = stab.by + (stab.ly || 0);
+  stab.sx += (tx - stab.sx) * 0.03; stab.sy += (ty - stab.sy) * 0.03;
+  const o = uvToScreen(0.5, 0.5), p = uvToScreen(0.5 + (tx - stab.sx) * k / bmp.width, 0.5 + (ty - stab.sy) * k / bmp.height);
+  const nx = o[0] - p[0], ny = o[1] - p[1]; view.panX += nx - stab.px; view.panY += ny - stab.py; stab.px = nx; stab.py = ny;
+}
+function setStab(on, tell) {
+  view.panX -= stab.px; view.panY -= stab.py;
+  Object.assign(stab, { on, ref: null, bx: 0, by: 0, sx: 0, sy: 0, px: 0, py: 0, lx: 0, ly: 0 }); LS.set('stab', on); $('vStab').classList.toggle('on', on); needsRender = true;
+  if (tell && phone.caps.ois) setPhone('ois', on, true);
+}
+$('vStab').onclick = () => setStab(!stab.on, true); $('vStab').classList.toggle('on', stab.on);
+
+// ------------------------------------------------ Enhance: many frames, lined up, averaged, edges restored
+let enhancing = false;
+function blurInto(src, dst, tmp, w, h, ker) {
+  const r = ker.length - 1;
+  for (let y = 0; y < h; y++) { const o = y * w; for (let x = 0; x < w; x++) { let v = src[o + x] * ker[0]; for (let k = 1; k <= r; k++) v += (src[o + (x - k < 0 ? 0 : x - k)] + src[o + (x + k >= w ? w - 1 : x + k)]) * ker[k]; tmp[o + x] = v; } }
+  for (let y = 0; y < h; y++) { const o = y * w; for (let x = 0; x < w; x++) dst[o + x] = tmp[o + x] * ker[0];
+    for (let k = 1; k <= r; k++) { const u = (y - k < 0 ? 0 : y - k) * w, d = (y + k >= h ? h - 1 : y + k) * w, q = ker[k]; for (let x = 0; x < w; x++) dst[o + x] += (tmp[u + x] + tmp[d + x]) * q; } }
+}
+async function enhance(count = 24) {
+  if (enhancing) return; if (!haveFrame) { toast('No picture yet'); return; }
+  enhancing = true; $('bEnh').classList.add('on'); frozen = false; $('bFreeze').classList.remove('on');
+  try {
+    toast('Hold still…', 4000);
+    const first = await nextFrame(), fw = first.width, W = 1920, H = Math.round(W * first.height / fw), n = W * H;   // the first picture is closed once the next arrives
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
+    const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n); let used = 0, ref = null, k = 1;
+    for (let i = 0; i < count; i++) {
+      const bmp = i ? await nextFrame() : first; if (bmp.width !== fw) throw new Error('the picture size changed');
+      const g = greyOf(bmp, 960); k = W / 960; let m = { dx: 0, dy: 0 };
+      if (!ref) ref = g; else { m = moved(ref, g); if (!m || m.err > 14) continue; }
+      x.drawImage(bmp, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+      const sx = m.dx * k, sy = m.dy * k, fx = Math.floor(sx), fy = Math.floor(sy), ax = sx - fx, ay = sy - fy, w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+      for (let y = 0, p = 0; y < H; y++) {
+        const y0 = clamp(y + fy, 0, H - 1) * W, y1 = clamp(y + fy + 1, 0, H - 1) * W;
+        for (let X = 0; X < W; X++, p++) {
+          const xa = X + fx < 0 ? 0 : X + fx >= W ? W - 1 : X + fx, xb = xa + 1 >= W ? W - 1 : xa + 1, a = (y0 + xa) * 4, b = (y0 + xb) * 4, e = (y1 + xa) * 4, f = (y1 + xb) * 4;
+          R[p] += d[a] * w00 + d[b] * w10 + d[e] * w01 + d[f] * w11; G[p] += d[a + 1] * w00 + d[b + 1] * w10 + d[e + 1] * w01 + d[f + 1] * w11; B[p] += d[a + 2] * w00 + d[b + 2] * w10 + d[e + 2] * w01 + d[f + 2] * w11;
+        }
+      }
+      used++;
+    }
+    if (used < 5) throw new Error('too much movement. Keep hands and the board still for a second');
+    toast('Bringing out the detail…', 8000); await sleep(30);
+    // Undo the lens blur on brightness only (Richardson-Lucy), so colours don't fringe.
+    const s = clamp(1.55 * Math.max(0.65, overZoom() * W / fw), 1, 4), ker = []; let sum = 0;
+    for (let i = 0; i <= Math.ceil(2.5 * s); i++) { ker.push(Math.exp(-i * i / 2 / s / s)); sum += (i ? 2 : 1) * ker[i]; } for (let i = 0; i < ker.length; i++) ker[i] /= sum;
+    const Y = new Float32Array(n), O = new Float32Array(n), T = new Float32Array(n), Q = new Float32Array(n);
+    for (let p = 0; p < n; p++) { R[p] /= used; G[p] /= used; B[p] /= used; O[p] = Y[p] = Math.max(1, R[p] * 0.3 + G[p] * 0.59 + B[p] * 0.11); }
+    const rounds = s > 2.4 ? 10 : 16;
+    for (let i = 0; i < rounds; i++) { blurInto(O, T, Q, W, H, ker); for (let p = 0; p < n; p++) T[p] = Y[p] / Math.max(1, T[p]); blurInto(T, T, Q, W, H, ker); for (let p = 0; p < n; p++) O[p] *= T[p]; if (i % 3 === 2) await sleep(0); }
+    const out = x.createImageData(W, H), o = out.data;
+    for (let p = 0, q = 0; p < n; p++, q += 4) { const t = clamp(O[p] / Y[p], 0.4, 2.2); o[q] = R[p] * t; o[q + 1] = G[p] * t; o[q + 2] = B[p] * t; o[q + 3] = 255; }
+    x.putImageData(out, 0, 0); const bmp = await createImageBitmap(c);
+    frozen = enhanced = true; $('bFreeze').classList.add('on'); if (lastBitmap && lastBitmap.close) lastBitmap.close();
+    if (frameW !== W) { frameW = W; frameH = H; fitView(); }
+    lastBitmap = bmp; lastJpeg = null; resetAccum = true; uploadFrame(bmp); needsRender = true;
+    toast('Enhanced from ' + used + ' frames. Save, copy or read it; press Freeze to go live again.', 6000);
+  } catch (e) { toast('Enhance: ' + e.message, 5000); } finally { enhancing = false; $('bEnh').classList.remove('on'); }
+}
+$('bEnh').onclick = () => enhance();
+$('bFreeze').onclick = () => { frozen = !frozen; enhanced = false; $('bFreeze').classList.toggle('on', frozen); needsRender = true; };
+$('bFit').onclick = () => { fitView(); needsRender = true; };
+$('bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
+// Only the picture: nothing else on screen. The exit button shows for a moment after any touch or mouse move.
+let onlyTimer = null, onlyFull = false;
+function setOnly(on) {
+  const app = $('app'); if (on === app.classList.contains('only')) return;
+  app.classList.toggle('only', on); app.classList.remove('idle');
+  if (on) {
+    // iPhone Safari has no page full screen; hiding the bars still gives the picture the whole window.
+    const go = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    onlyFull = false;
+    if (go && !document.fullscreenElement) try { Promise.resolve(go.call(document.documentElement)).then(() => { onlyFull = !!document.fullscreenElement; }).catch(() => {}); } catch (e) {}
+    wakeOnly();
+  } else {
+    clearTimeout(onlyTimer);
+    if (onlyFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    onlyFull = false;
+  }
+  for (const t of [30, 400]) setTimeout(() => { resize(); fitView(); needsRender = true; }, t);
+}
+function wakeOnly() {
+  const app = $('app'); if (!app.classList.contains('only')) return;
+  app.classList.remove('idle'); clearTimeout(onlyTimer); onlyTimer = setTimeout(() => app.classList.add('idle'), 2500);
+}
+$('bOnly').onclick = () => setOnly(true); $('onlyExit').onclick = () => setOnly(false);
+for (const ev of ['pointermove', 'pointerdown']) window.addEventListener(ev, wakeOnly, { passive: true });
+// Esc, or the tablet's own back gesture, leaves full screen without telling the page's key handler.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && onlyFull) setOnly(false); });
+let recorder = null, recChunks = [], recCanvas = document.createElement('canvas');
+$('bRec').onclick = () => {
+  if (recorder) { recorder.stop(); return; }
+  compositeInto(recCanvas);
+  const types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+  const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { toast('This browser cannot record video'); return; }
+  const stream = recCanvas.captureStream(30);
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); recChunks = [];
+  recorder.ondataavailable = e => e.data.size && recChunks.push(e.data);
+  recorder.onstop = () => {
+    const b = new Blob(recChunks, { type }); download(URL.createObjectURL(b), 'microscope_' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm'));
+    recorder = null; $('bRec').classList.remove('on'); toast('Recording saved');
+  };
+  recorder.start(1000); $('bRec').classList.add('on'); toast('Recording… press ⏺ or R again to stop');
+  // keep compositing even when nothing changes
+  (function tick() { if (!recorder) return; needsRender = true; setTimeout(tick, 33); })();
+};
+
+// ============================================================ copy frame
+// The async clipboard only works on a "secure" page: https, localhost, or a saved
+// file. Served from the phone over plain http, browsers hide it, so we fall back
+// to showing the picture for a right-click / long-press Copy, plus Share and Download.
+const touchDevice = matchMedia('(pointer: coarse)').matches;
+const canClip = !!(window.isSecureContext && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+function frameCanvas(kind) {
+  const c = document.createElement('canvas');
+  if (kind === 'frame' && lastBitmap) { c.width = lastBitmap.width; c.height = lastBitmap.height; c.getContext('2d').drawImage(lastBitmap, 0, 0); }
+  else viewImage(c);
+  return c;
+}
+// The view as seen (filters, marks, scale bar), cut to the picture itself and
+// without the status box, so an AI app gets no empty borders or UI text.
+function viewImage(c) {
+  const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => uvToScreen(u, v));
+  const x0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[0])))), y0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1]))));
+  const x1 = Math.min(glc.width, Math.ceil(Math.max(...pts.map(p => p[0])))), y1 = Math.min(glc.height, Math.ceil(Math.max(...pts.map(p => p[1]))));
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const info = look.info; look.info = false; drawOverlay();
+  c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(glc, x0, y0, w, h, 0, 0, w, h); g.drawImage(ovc, x0, y0, w, h, 0, 0, w, h);
+  look.info = info; drawOverlay();
+}
+const canvasBlob = (c, type = 'image/png', q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode failed')), type, q));
+async function copyFrame() {
+  if (!haveFrame) { toast('No picture yet'); return; }
+  const kind = $('cpSrc').value;
+  const blobP = canvasBlob(frameCanvas(kind));
+  if (canClip) {
+    try {
+      // Pass the promise straight in: Safari only allows clipboard writes started inside the click.
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]);
+      toast('Copied. Paste it into your AI app with ' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V') + '.');
+      return;
+    } catch (e) { /* fall back below */ }
+  }
+  showCopyFallback(await blobP, kind);
+}
+let modalUrl = null;
+function showCopyFallback(blob, kind) {
+  const name = 'microscope_' + stamp() + '.png';
+  if (modalUrl) URL.revokeObjectURL(modalUrl);
+  modalUrl = URL.createObjectURL(blob);
+  let m = $('copyModal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'copyModal';
+    m.innerHTML = '<div class="box"><img id="cmImg" alt="SpareScope frame"><div id="cmHelp"></div><div class="btns"><button id="cmShare">Share…</button><button id="cmDl">Download</button><button id="cmClose">Close</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+  }
+  $('cmImg').src = modalUrl;
+  const file = new File([blob], name, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('cmHelp').innerHTML = (touchDevice ? '<b>Press and hold the picture, then tap Copy</b>, and paste it in your AI app.' + (canShare ? ' Or tap Share to send it straight to the app.' : '')
+    : '<b>Right-click the picture and choose Copy Image</b>, then paste it in your AI app.') +
+    (canClip ? '' : '<div class="muted" style="margin-top:4px">One-click copy needs a secure page. This page comes from the phone over plain http, so the browser blocks it. ' +
+      (location.protocol.startsWith('http') && !touchDevice ? 'Use <b>Save viewer to this device</b> in the Copy section and open the saved file for one-click copy.' : '') + '</div>');
+  $('cmShare').classList.toggle('hidden', !canShare);
+  $('cmShare').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  $('cmDl').onclick = () => download(modalUrl, name);
+  $('cmClose').onclick = () => m.remove();
+}
+$('bCopy').onclick = copyFrame; $('cpBtn').onclick = copyFrame;
+$('cpInfo').textContent = canClip ? 'One click puts the picture on the clipboard.' :
+  (touchDevice ? 'On this page the picture opens for press-and-hold Copy or Share.' : 'On this page the picture opens for right-click Copy. For true one-click copy, save the viewer to this device.');
+// Saving the page helps on computers; on phones and tablets a saved HTML file doesn't open as a web page.
+if (!canClip && location.protocol.startsWith('http') && !touchDevice) $('cpSaveRow').classList.remove('hidden');
+// Download this page with the phone's address baked in. Opened from disk it is a
+// secure page, so the one-click clipboard works and it still talks to the phone.
+$('cpSave').onclick = async () => {
+  try {
+    const html = await (await fetch(location.pathname, { cache: 'no-store' })).text();
+    const tag = '<script>window.MSCOPE_HOST=' + JSON.stringify(location.host) + ';<\/script>';
+    const out = html.replace('<head>', '<head>\n' + tag);
+    download(URL.createObjectURL(new Blob([out], { type: 'text/html' })), 'SpareScope viewer.html');
+    toast('Saved. Open "SpareScope viewer.html" from your downloads; keep it as a bookmark.', 6000);
+  } catch (e) { toast('Could not save the viewer: ' + e.message); }
+};
+
+// ========================================================== batch photos
+// Minimal ZIP writer (stored, no compression: JPEG/PNG don't shrink anyway).
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const parts = [], central = []; let offset = 0;
+  const d = new Date(), dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+        dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), data = f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+    c.setUint32(42, offset, true);
+    central.push(c.buffer, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, e.buffer], { type: 'application/zip' });
+}
+const batchCfg = Object.assign({ count: 10, every: 1, kind: 'frame' }, LS.get('batch', {}));
+$('btCount').value = batchCfg.count; $('btEvery').value = batchCfg.every; $('btKind').value = batchCfg.kind;
+for (const [id, k] of [['btCount', 'count'], ['btEvery', 'every'], ['btKind', 'kind']])
+  $(id).onchange = () => { batchCfg[k] = id === 'btKind' ? $(id).value : +$(id).value; LS.set('batch', batchCfg); };
+let batch = null;
+async function runBatch() {
+  if (batch) { batch.cancel = true; return; }
+  if (!haveFrame) { toast('No picture yet'); return; }
+  const n = clamp(Math.round(+$('btCount').value || 1), 1, 500), every = Math.max(0, +$('btEvery').value || 0), kind = $('btKind').value;
+  batch = { cancel: false };
+  const files = [], rows = ['shot,time,file,focus_mode,focus,iso,shutter_us,stream_w,stream_h'];
+  const prog = $('batchProg'); prog.classList.remove('hidden'); prog.value = 0;
+  $('btStart').textContent = 'Stop batch'; $('btStart').classList.add('on');
+  const wasFrozen = frozen; frozen = false; $('bFreeze').classList.remove('on');
+  const host = $('host').value.trim(), id = stamp();
+  let failed = 0;
+  try {
+    for (let i = 0; i < n && !batch.cancel; i++) {
+      const t0 = performance.now(), idx = String(i + 1).padStart(3, '0');
+      $('btTxt').textContent = `${i + 1} of ${n}`;
+      let name = null, data = null;
+      if (kind === 'photo') {
+        let resolver; const got = new Promise(r => { resolver = r; photoWaiters.push(r); });
+        send({ t: 'cmd', c: 'capture' });
+        const m = await Promise.race([got, sleep(20000).then(() => null)]);
+        const left = photoWaiters.indexOf(resolver); if (left >= 0) photoWaiters.splice(left, 1);  // timed out
+        if (m) {
+          const r = await fetch('http://' + host + m.url); data = new Uint8Array(await r.arrayBuffer()); name = `photo_${idx}.jpg`;
+        } else failed++;
+      } else {
+        await Promise.race([nextFrame(), sleep(5000)]);
+        if (kind === 'frame' && lastJpeg) { data = new Uint8Array(lastJpeg); name = `frame_${idx}.jpg`; }
+        else {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));  // let the new frame render
+          data = new Uint8Array(await (await canvasBlob(frameCanvas(kind))).arrayBuffer()); name = `${kind}_${idx}.png`;
+        }
+      }
+      if (data) {
+        files.push({ name, data });
+        const s = phone.settings || {}, live = (phone.state && phone.state.live) || {};
+        rows.push([i + 1, new Date().toISOString(), name, s.focusMode, (+curFocus()).toFixed(4), Math.round(live.iso || 0), Math.round(live.shutterUs || 0), frameW, frameH].join(','));
+      }
+      prog.value = (i + 1) / n;
+      const wait = every * 1000 - (performance.now() - t0);
+      if (i < n - 1 && wait > 0) await sleep(wait);
+    }
+    if (files.length) {
+      files.push({ name: 'shots.csv', data: new TextEncoder().encode(rows.join('\n') + '\n') });
+      download(URL.createObjectURL(makeZip(files)), `microscope_batch_${id}.zip`);
+      toast(`Saved ${files.length - 1} shots in one zip` + (failed ? ` (${failed} phone photos failed)` : '') + (batch.cancel ? ' (stopped early)' : ''), 5000);
+    } else toast('No shots were taken');
+  } catch (e) { toast('Batch failed: ' + e.message, 5000); }
+  photoWaiters.length = 0;
+  frozen = wasFrozen; $('bFreeze').classList.toggle('on', frozen);
+  batch = null; $('btStart').textContent = 'Start batch'; $('btStart').classList.remove('on'); $('btTxt').textContent = ''; prog.classList.add('hidden');
+}
+$('btStart').onclick = runBatch;
+
+// =============================================================== compare
+function setRefFromBitmap(src) {
+  gl.bindTexture(gl.TEXTURE_2D, texRef);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  cmp.has = true; if (!cmp.mode) { cmp.mode = 3; $('rMode').value = 3; } needsRender = true;
+}
+$('rSet').onclick = () => { if (lastBitmap) { setRefFromBitmap(lastBitmap); toast('Reference set from the current frame'); } };
+$('rLoad').onclick = () => $('rFile').click();
+$('rFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f);
+  // scale the reference to the stream frame size so pixels line up
+  const c = document.createElement('canvas'); c.width = frameW || bmp.width; c.height = frameH || bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); setRefFromBitmap(c); toast('Reference loaded');
+};
+$('rClear').onclick = () => { cmp.has = false; needsRender = true; };
+$('rMode').onchange = e => { cmp.mode = +e.target.value; needsRender = true; };
+$('rMix').value = cmp.mix; $('rMix').oninput = e => { cmp.mix = +e.target.value; needsRender = true; };
+$('rOffReset').onclick = () => { cmp.dx = cmp.dy = 0; $('rOff').textContent = '0, 0'; needsRender = true; };
+
+// ============================================================ focus stack
+let stackRunning = false, stackCancel = false;
+const stackCfg = Object.assign({ from: 0.2, to: 0.8, steps: 8, settle: 600, avg: 2 }, LS.get('stack', {}));
+for (const [id, k] of [['sFrom', 'from'], ['sTo', 'to'], ['sSteps', 'steps'], ['sSettle', 'settle'], ['sAvg', 'avg']]) {
+  $(id).value = stackCfg[k]; $(id).onchange = () => { stackCfg[k] = +$(id).value; LS.set('stack', stackCfg); };
+}
+$('sFromCur').onclick = () => { $('sFrom').value = curFocus().toFixed(3); $('sFrom').onchange(); };
+$('sToCur').onclick = () => { $('sTo').value = curFocus().toFixed(3); $('sTo').onchange(); };
+$('sCancel').onclick = () => { stackCancel = true; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+$('sRun').onclick = async () => {
+  if (stackRunning || !haveFrame) return;
+  const cam = phone.cameras.find(x => x.id === phone.settings.camera) || {};
+  if (!cam.manualFocus) { toast('This lens has no manual focus, so it cannot focus-stack'); return; }
+  stackRunning = true; stackCancel = false; $('sCancel').classList.remove('hidden'); $('sRun').disabled = true;
+  const prog = $('stackProg'); prog.classList.remove('hidden'); prog.value = 0;
+  const wasFrozen = frozen; frozen = false;
+  const prevMode = phone.settings.focusMode, prevFocus = phone.settings.focus;
+  setPhone('focusMode', 'manual', true);
+  const w = frameW, h = frameH, n = w * h;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d', { willReadFrequently: true });
+  const sumW = new Float32Array(n), sumR = new Float32Array(n), sumG = new Float32Array(n), sumB = new Float32Array(n);
+  const steps = Math.max(2, stackCfg.steps | 0);
+  try {
+    for (let i = 0; i < steps && !stackCancel; i++) {
+      const f = stackCfg.from + (stackCfg.to - stackCfg.from) * i / (steps - 1);
+      setPhone('focus', +f.toFixed(4), true);
+      await sleep(stackCfg.settle); await nextFrame(); // drop a frame that may predate the move
+      const acc = new Float32Array(n * 3); const avg = Math.max(1, stackCfg.avg | 0);
+      for (let k = 0; k < avg; k++) {
+        const bmp = await nextFrame();
+        if (bmp.width !== w || bmp.height !== h) throw new Error('stream size changed');
+        cx.drawImage(bmp, 0, 0); const d = cx.getImageData(0, 0, w, h).data;
+        for (let p = 0, q = 0; p < n; p++, q += 4) { acc[p * 3] += d[q]; acc[p * 3 + 1] += d[q + 1]; acc[p * 3 + 2] += d[q + 2]; }
+      }
+      for (let p = 0; p < n * 3; p++) acc[p] /= avg;
+      accumulateStack(acc, w, h, sumW, sumR, sumG, sumB);
+      prog.value = (i + 1) / steps; await sleep(0);
+    }
+    if (!stackCancel) {
+      const out = cx.createImageData(w, h), o = out.data;
+      for (let p = 0, q = 0; p < n; p++, q += 4) { const iw = 1 / (sumW[p] || 1); o[q] = sumR[p] * iw; o[q + 1] = sumG[p] * iw; o[q + 2] = sumB[p] * iw; o[q + 3] = 255; }
+      cx.putImageData(out, 0, 0);
+      const bmp = await createImageBitmap(c);
+      if (lastBitmap && lastBitmap.close) lastBitmap.close();
+      lastBitmap = bmp; uploadFrame(bmp); frozen = true; enhanced = false; $('bFreeze').classList.add('on'); needsRender = true;
+      c.toBlob(b => download(URL.createObjectURL(b), 'microscope_stack_' + stamp() + '.png'), 'image/png');
+      toast('Focus stack done and saved. The view is frozen on it; press Space to go live.', 5000);
+    } else { frozen = wasFrozen; toast('Stack cancelled'); }
+  } catch (e) { toast('Stack failed: ' + e.message, 5000); frozen = wasFrozen; }
+  if (prevFocus != null) setPhone('focus', prevFocus);
+  if (prevMode) setPhone('focusMode', prevMode, true); else flushSet();
+  stackRunning = false; $('sCancel').classList.add('hidden'); $('sRun').disabled = false; prog.classList.add('hidden');
+};
+// Weight each pixel by local sharpness^4 (|Laplacian| box-blurred), so sharp
+// regions dominate but transitions stay smooth instead of blocky.
+function accumulateStack(rgb, w, h, sumW, sumR, sumG, sumB) {
+  const n = w * h, L = new Float32Array(n), S = new Float32Array(n);
+  for (let p = 0; p < n; p++) L[p] = rgb[p * 3] * 0.299 + rgb[p * 3 + 1] * 0.587 + rgb[p * 3 + 2] * 0.114;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x; S[p] = Math.abs(4 * L[p] - L[p - 1] - L[p + 1] - L[p - w] - L[p + w]);
+  }
+  const B = boxBlur(S, w, h, Math.max(2, Math.round(w / 400)));
+  for (let p = 0; p < n; p++) {
+    const s = B[p] + 0.5, wt = s * s * s * s;
+    sumW[p] += wt; sumR[p] += rgb[p * 3] * wt; sumG[p] += rgb[p * 3 + 1] * wt; sumB[p] += rgb[p * 3 + 2] * wt;
+  }
+}
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { let s = 0; const row = y * w;
+    for (let x = -r; x <= r; x++) s += src[row + clamp(x, 0, w - 1)];
+    for (let x = 0; x < w; x++) { tmp[row + x] = s / (2 * r + 1); s += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0;
+    for (let y = -r; y <= r; y++) s += tmp[clamp(y, 0, h - 1) * w + x];
+    for (let y = 0; y < h; y++) { out[y * w + x] = s / (2 * r + 1); s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]; } }
+  return out;
+}
+
+// =================================================================== OCR
+let ocrInvert = false, tesseractP = null;
+$('ocrInv').onclick = () => { ocrInvert = !ocrInvert; $('ocrInv').classList.toggle('on', ocrInvert); };
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (!tesseractP) tesseractP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = () => res(window.Tesseract); s.onerror = () => { tesseractP = null; rej(new Error('could not load Tesseract.js (no internet?)')); };
+    document.head.appendChild(s);
+  });
+  return tesseractP;
+}
+// Reading with the phone's own recognition (iPhone). `items` boxes are full-frame coordinates.
+let readItems = [], readArea = null, readTimer = null;
+function readText(a, b) {
+  if (!haveFrame) return;
+  let p = [];
+  if (a) p = [fullToUv(...a), fullToUv(...b)];
+  else p = [[0, 0], [glc.width, 0], [0, glc.height], [glc.width, glc.height]].map(c => screenToUv(...c));
+  const x0 = clamp(Math.min(...p.map(q => q[0])), 0, 1), x1 = clamp(Math.max(...p.map(q => q[0])), 0, 1);
+  const y0 = clamp(Math.min(...p.map(q => q[1])), 0, 1), y1 = clamp(Math.max(...p.map(q => q[1])), 0, 1);
+  if (x1 - x0 < 0.005 || y1 - y0 < 0.005) return;
+  readArea = a ? [a, b] : null; readItems = []; needsRender = true;
+  $('readBox').classList.remove('hidden'); $('readTitle').textContent = 'Reading…'; $('readList').innerHTML = '';
+  clearTimeout(readTimer); readTimer = setTimeout(() => { $('readTitle').textContent = 'Still reading… the first time can take a while'; }, 6000);
+  send({ t: 'cmd', c: 'read', x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast('Copied' + (t.length < 60 ? ': ' + t : ''));
+}
+function onRead(m) {
+  clearTimeout(readTimer);
+  readItems = (m.items || []).map(i => { const a = uvToFull(i.x, i.y), b = uvToFull(i.x + i.w, i.y + i.h); return { ...i, a, b }; });
+  $('readTitle').textContent = readItems.length ? readItems.length + ' found' : 'No text found. Zoom in, or try the "Read chip text" setup.';
+  $('readList').innerHTML = readItems.map((i, n) => `<div class="it"><span>${i.kind === 'code' ? '▮▯▮ ' : ''}${repEsc(i.text)}</span><button class="small" data-cp="${n}">Copy</button><a target="_blank" rel="noopener" title="Search the web for this part" href="https://www.google.com/search?q=${encodeURIComponent(i.text + ' datasheet')}">Search</a></div>`).join('');
+  $('readList').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyText(readItems[+b.dataset.cp].text));
+  needsRender = true;
+}
+$('readAgain').onclick = () => readArea ? readText(...readArea) : readText();
+$('readClose').onclick = () => { $('readBox').classList.add('hidden'); readItems = []; if (tool === 'ocr') setTool('pan'); needsRender = true; };
+function drawReadBoxes() {
+  octx.lineWidth = 1.5 * dpr();
+  for (const i of readItems) {
+    const [ax, ay] = fullToScreen(...i.a), [bx, by] = fullToScreen(...i.b);
+    octx.strokeStyle = i.kind === 'code' ? '#f0b429' : '#39c5bb'; octx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+  }
+}
+async function runOcr(a, b) {
+  if (phone.caps.read) { readText(a, b); return; }
+  const [ua, va] = fullToUv(...a), [ub, vb] = fullToUv(...b);
+  const x = Math.round(Math.min(ua, ub) * frameW), y = Math.round(Math.min(va, vb) * frameH);
+  const w = Math.round(Math.abs(ub - ua) * frameW), h = Math.round(Math.abs(vb - va) * frameH);
+  if (!lastBitmap || w < 4 || h < 4) return;
+  // upscale small crops: Tesseract likes text ~30 px tall
+  const scale = clamp(90 / h, 1, 4);
+  const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale; const cx = c.getContext('2d');
+  cx.imageSmoothingQuality = 'high'; cx.drawImage(lastBitmap, x, y, w, h, 0, 0, c.width, c.height);
+  const d = cx.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { let l = p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114; if (ocrInvert) l = 255 - l; p[i] = p[i + 1] = p[i + 2] = l; }
+  cx.putImageData(d, 0, 0);
+  $('ocrOut').textContent = 'Reading…'; $('ocrLinks').innerHTML = '';
+  document.querySelector('#ocrOut').closest('details').open = true;
+  try {
+    const T = await loadTesseract();
+    const r = await T.recognize(c, 'eng');
+    const text = r.data.text.trim(); $('ocrOut').textContent = text || '(nothing found; try Invert, more light, or a tighter box)';
+    const q = encodeURIComponent(text.split(/\s+/).filter(Boolean).slice(0, 3).join(' '));
+    if (text) $('ocrLinks').innerHTML = `<a target="_blank" rel="noopener" href="https://octopart.com/search?q=${q}">Octopart</a> · <a target="_blank" rel="noopener" href="https://www.alldatasheet.com/view.jsp?Searchword=${q}">alldatasheet</a> · <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+datasheet">Search</a> · <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+smd+marking+code">SMD code</a>`;
+  } catch (e) { $('ocrOut').textContent = 'OCR failed: ' + e.message; }
+}
+
+
+// ================================================================ inspection report
+const report = [];
+const repEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ST_NAME = { pass: 'Pass', fail: 'Fail / defect', note: 'Note' };
+function repMeasureText() {
+  const lines = marks.filter(m => m.type === 'line').map(m => fmtLen(fullDistPx(m.a, m.b)));
+  const labels = marks.filter(m => m.type === 'text').map(m => m.text);
+  const parts = [];
+  if (lines.length) parts.push('Measurements: ' + lines.join(', '));
+  if (labels.length) parts.push('Labels: ' + labels.join(', '));
+  return parts.join(' · ');
+}
+function repCameraText() {
+  const s = phone.settings, live = (phone.state && phone.state.live) || {};
+  const cam = (phone.cameras.find(x => x.id === s.camera) || {}).name || '';
+  const bits = [];
+  if (phone.state && phone.state.device) bits.push(phone.state.deviceName || phone.state.device);
+  if (cam) bits.push(cam.split(' · ')[0]);
+  if (frameW) bits.push(frameW + '×' + frameH);
+  if (live.iso) bits.push('ISO ' + Math.round(live.iso) + ' ' + fmtShutter(live.shutterUs));
+  if (live.focus != null) bits.push('focus ' + live.focus.toFixed(3));
+  if (+s.zoom > 1) bits.push('lens zoom ' + (+s.zoom).toFixed(1) + '×');
+  if (+s.crop > 1) bits.push('crop ' + s.crop + '×');
+  const k = mmPerPx(); if (k) bits.push('field ' + (k * frameW).toFixed(2) + ' mm wide');
+  return bits.join(' · ');
+}
+function addReportItem() {
+  if (!haveFrame) { toast('No picture yet'); return; }
+  const c = document.createElement('canvas'); viewImage(c);
+  let out = c;
+  if (c.width > 1600) { out = document.createElement('canvas'); out.width = 1600; out.height = Math.round(c.height * 1600 / c.width); out.getContext('2d').drawImage(c, 0, 0, out.width, out.height); }
+  report.push({ img: out.toDataURL('image/jpeg', 0.9), note: $('repNote').value.trim(), status: $('repStatus').value,
+                time: new Date(), meas: repMeasureText(), cam: repCameraText() });
+  $('repNote').value = ''; renderReportList();
+  toast('Added finding ' + report.length + ' to the report');
+}
+function renderReportList() {
+  $('repCount').textContent = report.length ? '(' + report.length + ')' : '';
+  $('repList').innerHTML = report.map((r, i) => `<div class="it"><img src="${r.img}" alt=""><div class="t"><b>${i + 1}.</b> <span class="st-${r.status}">${ST_NAME[r.status]}</span><br>${repEsc(r.note) || '<span class="muted">no note</span>'}</div><button class="small x" data-del="${i}" title="Remove">✕</button></div>`).join('');
+  $('repList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { report.splice(+b.dataset.del, 1); renderReportList(); });
+}
+function buildReportHtml(autoPrint) {
+  const title = $('repTitle').value.trim() || 'Inspection report', by = $('repBy').value.trim();
+  const when = new Date().toLocaleString();
+  const n = st => report.filter(r => r.status === st).length;
+  const items = report.map((r, i) => `<section class="f"><h2>${i + 1}. <span class="s ${r.status}">${ST_NAME[r.status]}</span></h2>
+<img src="${r.img}" alt="Finding ${i + 1}">
+${r.note ? '<p class="note">' + repEsc(r.note).replace(/\n/g, '<br>') + '</p>' : ''}
+${r.meas ? '<p>' + repEsc(r.meas) + '</p>' : ''}
+<p class="meta">${repEsc(r.time.toLocaleString())} · ${repEsc(r.cam)}</p></section>`).join('\n');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${repEsc(title)}</title><style>
+body{font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;max-width:820px;margin:24px auto;padding:0 16px}
+h1{margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}.sub{color:#555;margin:0 0 14px}
+.sum{display:flex;gap:16px;margin:0 0 18px;padding:8px 12px;background:#f2f4f6;border-radius:6px}
+.f{margin:0 0 22px;page-break-inside:avoid}.f img{width:100%;border:1px solid #ccc;border-radius:4px;display:block}
+.s{padding:1px 8px;border-radius:10px;font-size:12px;color:#fff;background:#777}.s.pass{background:#2e7d32}.s.fail{background:#c62828}
+.note{font-size:15px;margin:8px 0 2px}.meta{color:#666;font-size:12px;margin:2px 0}p{margin:4px 0}
+@media print{body{margin:0;max-width:none}}</style></head><body>
+<h1>${repEsc(title)}</h1><p class="sub">${repEsc(when)}${by ? ' · Inspector: ' + repEsc(by) : ''}</p>
+<div class="sum"><span><b>${report.length}</b> findings</span><span>Pass: <b>${n('pass')}</b></span><span>Fail / defect: <b>${n('fail')}</b></span><span>Notes: <b>${n('note')}</b></span></div>
+${items}
+${autoPrint ? '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script>' : ''}
+</body></html>`;
+}
+$('repAdd').onclick = addReportItem; $('bReport').onclick = addReportItem;
+$('repPrint').onclick = () => {
+  if (!report.length) { toast('Add at least one finding first'); return; }
+  const w = window.open(URL.createObjectURL(new Blob([buildReportHtml(true)], { type: 'text/html' })), '_blank');
+  if (!w) toast('Your browser blocked the report window. Allow pop-ups for this page, or use Download HTML.', 5000);
+};
+$('repHtml').onclick = () => {
+  if (!report.length) { toast('Add at least one finding first'); return; }
+  download(URL.createObjectURL(new Blob([buildReportHtml(false)], { type: 'text/html' })), 'inspection_' + stamp() + '.html');
+};
+$('repClear').onclick = () => { if (report.length && confirm('Remove all ' + report.length + ' findings from the report?')) { report.length = 0; renderReportList(); } };
+$('repTitle').value = LS.get('repTitle', ''); $('repBy').value = LS.get('repBy', '');
+$('repTitle').oninput = e => LS.set('repTitle', e.target.value); $('repBy').oninput = e => LS.set('repBy', e.target.value);
+window.addEventListener('beforeunload', e => { if (report.length) { e.preventDefault(); e.returnValue = ''; } });
+
+// ============================================================== keyboard
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && (k === 'c' || k === 'C')) {
+    if (!String(window.getSelection() || '')) { e.preventDefault(); copyFrame(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === ' ') { e.preventDefault(); $('bFreeze').click(); }
+  else if (k === 's' && !e.shiftKey) snapshot(); else if (k === 'S') $('bPhoto').click();
+  else if (k === 'r') $('bRec').click(); else if (k === '0') $('bFit').click();
+  else if (k === '[') stepFocus(-0.002); else if (k === ']') stepFocus(0.002);
+  else if (k === '{') stepFocus(-0.01); else if (k === '}') stepFocus(0.01);
+  else if (k === 'a') $('fAuto').click(); else if (k === 'l') $('fOnce').click();
+  else if (k === 'g') $('oGrid').click(); else if (k === 'x') $('oCross').click();
+  else if (k === 'k') $('oPeak').click(); else if (k === 'z') $('oZebra').click();
+  else if (k === 'm') setTool('measure'); else if (k === 'c') setTool('cal'); else if (k === 't') setTool('text');
+  else if (k === 'o') $('tOcr').click(); else if (k === 'v') setTool('pan'); else if (k === 'f') setTool('focuspt');
+  else if (k === 'i') addReportItem(); else if (k === 'h') setHud($('hud').classList.contains('hidden')); else if (k === 'p') $('panelBtn').click(); else if (k === 'b') runBatch();
+  else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removeLastMark(); }
+  else if (k === 'e') enhance();
+  else if (k === 'w') setOnly(!$('app').classList.contains('only'));
+  else if (k === 'Escape' && $('app').classList.contains('only')) setOnly(false);
+  else if (k === 'Escape') { $('readClose').click(); if ($('copyModal')) $('copyModal').remove(); drag = null; setTool('pan'); needsRender = true; }
+  else if (k.startsWith('Arrow')) {
+    e.preventDefault();
+    const dx = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, dy = k === 'ArrowUp' ? -1 : k === 'ArrowDown' ? 1 : 0;
+    if (e.shiftKey && cmp.has) { cmp.dx += dx / Math.max(1, frameW); cmp.dy += dy / Math.max(1, frameH); $('rOff').textContent = Math.round(cmp.dx * frameW) + ', ' + Math.round(cmp.dy * frameH); needsRender = true; }
+    else if ((+phone.settings.crop || 1) > 1) {
+      // move the sensor-crop window by 1/8 of its size, in the direction the image moves on screen
+      const step = 0.125 / (+phone.settings.crop);
+      setPhone('cx', clamp((+phone.settings.cx || 0.5) + dx * step, 0, 1)); setPhone('cy', clamp((+phone.settings.cy || 0.5) + dy * step, 0, 1));
+    } else { view.panX -= dx * 60; view.panY -= dy * 60; view.fit = false; needsRender = true; }
+  }
+});
+
+resize(); setTool('pan'); requestAnimationFrame(render); connect();
+</script>
+</body>
+</html>
