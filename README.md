@@ -177,13 +177,7 @@ Browsers allow one-click copying only on secure pages, and the phone's page is p
 
 ## For developers
 
-```mermaid
-flowchart LR
-    A["Phone camera"] --> B["SpareScope app<br/>small web server"]
-    B -- "live frames over WebSocket" --> C["Viewer page<br/>in any browser"]
-    C -- "focus, zoom, exposure" --> B
-    B -- "MJPEG stream" --> D["OBS, VLC"]
-```
+<img src="media/how-it-works.svg" width="760" alt="The phone sends live frames to the viewer in a browser, which sends back focus, zoom and exposure. OBS and VLC can use the MJPEG stream.">
 
 The phone serves one HTML page and streams frames to it. Both apps speak the same protocol, so they share a single viewer. Filters, measuring and reports run in the browser. Autofocus, photos and offline text reading run on the phone.
 

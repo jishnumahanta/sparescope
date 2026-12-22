@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300" role="img" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" text-anchor="middle">
+<title>The phone app sends live frames to the viewer page, which sends back focus, zoom and exposure. OBS and VLC can use the same stream.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4a8"/></marker></defs>
+<rect width="900" height="300" rx="16" fill="#0d1419"/>
+<g fill="#16222a" stroke="#2dd4a8" stroke-width="2"><rect x="30" y="60" width="250" height="90" rx="12"/><rect x="620" y="60" width="250" height="90" rx="12"/><rect x="620" y="205" width="250" height="60" rx="12"/></g>
+<g fill="#fff" font-size="20" font-weight="700"><text x="155" y="100">Phone</text><text x="745" y="100">Any browser</text><text x="745" y="242">OBS or VLC</text></g>
+<g fill="#a9b8c0" font-size="15"><text x="155" y="126">camera + small web server</text><text x="745" y="126">viewer, filters, measuring</text><text x="450" y="76">live picture (WebSocket)</text><text x="450" y="146">focus, zoom, exposure</text><text x="450" y="226">MJPEG stream</text></g>
+<g fill="none" stroke="#2dd4a8" stroke-width="2.5"><path d="M280 88H616" marker-end="url(#a)"/><path d="M620 122H284" marker-end="url(#a)"/><path d="M155 150V235H616" marker-end="url(#a)"/></g>
+</svg>
