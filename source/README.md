@@ -207,7 +207,9 @@ Nothing is encrypted or password-protected: use it on your own network.
   Its camera tops out at 30 fps. Turning noise reduction off breaks autofocus and can warp the picture on this phone, so
   the app keeps it on Fast there. Works over Wi-Fi too (about 21 fps).
   The phone's own autofocus missed 5 times in 6 at 16 cm, so the Android app has its own: it sweeps the lens and keeps the
-  crispest position (12 of 12 right; 1.8 s nearby, 5 s from far off). It refocuses only after the scene changes and settles;
+  crispest position. Its lens can also stick and report a position it is not at, so from 1.1, when the quick look nearby isn't
+  clear-cut, the app swings the lens end to end, climbs in small steps and stops on the sharpest picture. At 29 cm, zoom 8: 0 of 5
+  sharp before, 4 of 4 after, about 15 s each. At 18 cm: 5 of 5, about 17 s each. It refocuses only after the scene changes and settles;
   use Lock while soldering.
   **Its camera freezes for about 35 s at high zoom** (7.2x at 1080p froze within seconds every time; 2.4x and 4.3x did not), so past
   the sensor's own detail the app cuts out the middle of the picture itself instead of asking the camera to enlarge. After that:

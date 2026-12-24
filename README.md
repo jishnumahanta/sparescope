@@ -70,7 +70,7 @@ https://github.com/user-attachments/assets/8e5b1aef-5da3-4661-8973-8609ae1407aa
 
 ### Android
 
-1. On the phone, download **`SpareScope-1.0.apk`** from the [latest release](https://github.com/jishnumahanta/sparescope/releases/latest).
+1. On the phone, download **`SpareScope-1.1.apk`** from the [latest release](https://github.com/jishnumahanta/sparescope/releases/latest).
 2. Open it. Android will ask you to allow installing from this source.
 3. Open SpareScope and allow the camera.
 4. On your computer, type the address the phone shows, such as `http://192.168.1.23:8080`. On a tablet or another phone, scan the QR code.

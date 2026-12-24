@@ -611,6 +611,7 @@ class CameraBackend(
         }
         require(!(key == "nr" && v == "off" && NR_OFF_BREAKS_FOCUS)) { "turning denoise off breaks autofocus on this phone" }
         settings[key] = v
+        if (focusing && (key == "focus" || (key == "focusMode" && v == "manual"))) handsOn = true
         save()
         main.post {
             when (key) {
@@ -654,6 +655,8 @@ class CameraBackend(
     /** Lens position (0..1) held by our autofocus while the mode is "auto"; null = the phone's own autofocus. */
     @Volatile private var held: Double? = null
     @Volatile private var focusing = false
+    /** Set when the user moves the focus by hand during a sweep; the sweep then stops and changes nothing. */
+    @Volatile private var handsOn = false
     @Volatile private var focusX = 0.5
     @Volatile private var focusY = 0.5
     // Filled while the lens sweeps: crispness and true lens position of each frame, by the frame's timestamp.
@@ -708,6 +711,7 @@ class CameraBackend(
      * a stream of moves without waiting hung the 6T's camera for half a minute.
      */
     private fun lensTo(f: Double) {
+        if (handsOn) throw InterruptedException("focus was changed by hand")
         held = f
         val done = java.util.concurrent.CountDownLatch(1)
         main.post { val cam = camera; val c = currentCam(); if (cam != null && c != null) applyRequestOptions(cam, c) { done.countDown() } }
@@ -726,26 +730,66 @@ class CameraBackend(
         return crispAt.mapNotNull { (t, c) -> lensAt[t]?.let { it / min to c } }.sortedBy { it.first }
     }
 
+    private class Climb(val at: Double, val crisp: Double, val sure: Boolean)
+
+    /**
+     * The careful way, for a lens that sticks. The 6T's lens can stay where it is on small or downward moves while the
+     * camera reports the new position, so this goes by the picture alone: swing the lens end to end to free it, step
+     * upwards past the peak, then do it again and stop on the peak.
+     */
+    private fun climb(): Climb? {
+        fun crispNow(ms: Long): Double { Thread.sleep(ms); crispAt.clear(); Thread.sleep(75); return crispAt.values.toList().ifEmpty { listOf(0.0) }.average() }
+        fun free() { lensTo(1.0); Thread.sleep(350); lensTo(0.0); Thread.sleep(400) }
+        var top = 0.0; var floor = Double.MAX_VALUE; var topAt = 0.0
+        free()
+        var p = 0.0
+        while (p <= 1.0) {
+            lensTo(p); val c = crispNow(20)
+            if (c > top) { top = c; topAt = p }
+            if (c > 0) floor = minOf(floor, c)
+            if (top > floor * 3 && c < top * 0.3 && p > topAt + 0.04) break       // well past a clear peak
+            p += 0.02
+        }
+        if (top < floor * 2) return null        // nothing stands out: too little detail here to focus on
+        var at = topAt; var c = 0.0
+        for (attempt in 0 until 4) {
+            free()
+            // Wide, because the same number can put the lens in a different place each time. Bigger steps jump over the peak.
+            var best = 0.0; p = maxOf(0.0, topAt - 0.12); val end = minOf(1.0, topAt + 0.12)
+            while (p <= end) {
+                lensTo(p); at = p; c = crispNow(60)
+                if (c > best) best = c
+                if (c >= top * 0.92 || (best > top * 0.6 && c < best * 0.75)) break       // on the peak, or just past it
+                p += 0.01
+            }
+            c = crispNow(250)
+            if (c >= top * 0.8) break
+            top = maxOf(best, top * 0.85)       // the first pass may have caught one lucky frame
+        }
+        Log.i(TAG, "climb: %.3f crisp %.2f of %.2f, floor %.2f".format(at, c, top, floor))
+        return Climb(at, c, c > top * 0.7)
+    }
+
     /** Finds the sharpest lens position. [lock] keeps it there for good; otherwise it is kept until the scene changes. */
     private fun sweep(lock: Boolean, done: (String) -> Unit) {
-        if (focusing) return
-        focusing = true
+        if (focusing) { done("Already focusing"); return }
+        focusing = true; handsOn = false
         focusExec.execute {
             try {
                 val t0 = System.currentTimeMillis()
-                var found = emptyList<Pair<Double, Double>>()
-                val everything = ArrayList<Pair<Double, Double>>()
                 fun covered(p: List<Pair<Double, Double>>, span: Double) = p.size > 6 && p.last().first - p.first().first > span * 0.6
                 /** A pass where the lens really moved; some requests get lost when the phone is busy, so go slower the second time. */
                 fun solid(a: Double, b: Double, step: Double): List<Pair<Double, Double>> {
                     var r = pass(a, b, step)
                     if (!covered(r, minOf(1.0, b) - maxOf(0.0, a))) r = pass(a, b, step / 2)
-                    everything.addAll(r); return r
+                    return r
                 }
                 /** Balance point of everything near the top: steadier than the single best frame. */
                 fun peak(p: List<Pair<Double, Double>>): Double {
                     val top = p.maxOf { it.second }; val cut = p.minOf { it.second }.let { it + (top - it) * 0.7 }
-                    val near = p.filter { it.second >= cut }
+                    // Only the hump the top belongs to: averaging two humps would land in the blur between them.
+                    val i = p.indexOfFirst { it.second == top }
+                    val near = p.subList(0, i).takeLastWhile { it.second >= cut } + p.subList(i, p.size).takeWhile { it.second >= cut }
                     return near.sumOf { it.first * (it.second - cut + 1e-9) } / near.sumOf { it.second - cut + 1e-9 }
                 }
                 /** Goes there and says how crisp it really is. */
@@ -753,34 +797,30 @@ class CameraBackend(
                     lensTo(f); Thread.sleep(300); crispAt.clear(); Thread.sleep(170)
                     return crispAt.values.toList().ifEmpty { listOf(0.0) }.average()
                 }
-                // Near the last position first; the whole range only when the answer isn't clearly there.
+                // Near the last position first. Believe it only when it is a whole hump, blurry on both sides, and the
+                // picture stays that crisp after stopping there. Anything else may be a stuck lens: do it the careful way.
+                var f = held ?: s("focus").asDouble(0.5); var c = 0.0; var sure = false
                 held?.let { h ->
                     val near = solid(h - 0.08, h + 0.08, 0.016)
-                    val top = near.maxByOrNull { it.second }
-                    if (top != null && top.first > near.first().first + 0.02 && top.first < near.last().first - 0.02 && top.second > near.minOf { it.second } * 1.6) found = near
-                }
-                var f = 0.0; var c = 0.0
-                for (attempt in 0 until 3) {
-                    if (found.isEmpty()) {
-                        if (attempt == 0 || everything.isEmpty()) solid(0.0, 1.0, 0.04)
-                        val rough = everything.maxByOrNull { it.second }?.first ?: continue
-                        found = solid(rough - 0.07, rough + 0.07, 0.014)
-                        if (found.isEmpty()) continue
+                    val top = near.maxOfOrNull { it.second } ?: 0.0
+                    if (near.size > 4 && near.first().second < top * 0.5 && near.last().second < top * 0.5) {
+                        f = peak(near); c = settle(f); sure = c > top * 0.8
                     }
-                    f = peak(found); c = settle(f)
-                    // Believe it only if the picture is as crisp as the best seen on the way.
-                    if (c > everything.maxOf { it.second } * 0.8) break
-                    found = emptyList()
                 }
-                if (everything.isEmpty()) throw IllegalStateException("the camera gave no pictures")
-                val top = everything.maxOf { it.second }; val floor = everything.minOf { it.second }
+                if (!sure) {
+                    val g = climb()
+                    if (g != null) { f = g.at; c = g.crisp; sure = g.sure } else c = settle(f)
+                }
+                if (crispAt.isEmpty()) throw IllegalStateException("the camera gave no pictures")
+                if (handsOn) throw InterruptedException("focus was changed by hand")
                 crispWhenFocused = c
-                val sure = top > floor * 1.4 && c > top * 0.7
                 settings["focus"] = f
                 if (lock) settings["focusMode"] = "manual"
                 save(); main.post { applyAll(); onChanged() }
                 Log.i(TAG, "focused at %.3f in %d ms".format(f, System.currentTimeMillis() - t0))
                 done(if (sure) (if (lock) "Focused and locked" else "Focused") else "Not sure of the focus: there is little detail at that spot")
+            } catch (e: InterruptedException) {
+                held = null; main.post { applyAll() }; done("Stopped: focus was changed by hand")
             } catch (e: Exception) {
                 Log.w(TAG, "focus: $e"); held = null; main.post { applyAll() }; done("Focusing failed: ${e.message}")
             } finally { recent.clear(); lastSweepAt = System.currentTimeMillis(); focusing = false }
