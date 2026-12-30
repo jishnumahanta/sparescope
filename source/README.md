@@ -69,9 +69,7 @@ claude mcp add -s user microscope-camera -- /opt/homebrew/bin/python3 "$PWD/tool
 Clips (the newest 30) and part photos are kept in `~/Pictures/Microscope`. The phone is found by its last address or by
 Bonjour. **It is not a safety device**: pictures arrive late and can be missed, so keep a real stop switch.
 
-**Photos of parts:** `camera_photo` saves a full-resolution photo on your computer. If you have your own inventory app with an
-upload inbox, set `partloom_url` and `partloom_token` in `~/.config/microscope/config.json` and a second tool can send it
-there. Without both, that tool is not offered and nothing is uploaded.
+**Photos of parts:** `camera_photo` saves a full-resolution photo on your computer. Nothing is uploaded.
 
 ## Android
 
