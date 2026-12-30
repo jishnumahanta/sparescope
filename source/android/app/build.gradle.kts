@@ -11,8 +11,8 @@ android {
         applicationId = "dev.jishnu.microscope"
         minSdk = 26          // OnePlus 6T and newer
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }     // the reading models are large
     }
 

@@ -240,7 +240,7 @@ textarea{background:var(--panel2);border:1px solid var(--line);border-radius:6px
     </div></details>
 
     <details id="claudeSec"><summary>Use with Claude</summary><div class="sec">
-      <div class="muted">Claude on your Mac can look through this camera: check that a robot arm or circuit did what it was told, frame by frame, or photograph parts for PartLoom.</div>
+      <div class="muted">Claude on your Mac can look through this camera: check that a robot arm or circuit did what it was told, frame by frame, or photograph a part.</div>
       <div class="row"><button class="small" id="clCopy">Copy a message for Claude</button></div>
       <div class="muted">Paste it into Claude Code on the Mac, in the project you are working on. Keep this app open on the phone. It is not a safety stop: keep a real off switch for anything that moves.</div>
     </div></details>
@@ -557,7 +557,7 @@ function showBitmap(bmp, seq, ts, jpeg) {
   lastBitmap = bmp;
   if (bmp.width !== frameW || bmp.height !== frameH) { if (frameW) view.zoom *= frameW / bmp.width; frameW = bmp.width; frameH = bmp.height; if (view.fit) fitView(); resetAccum = true; stab.ref = null; }
   haveFrame = true; $('hint').style.display = 'none';
-  uploadFrame(bmp);
+  texStale = true;
   frameWaiters.splice(0).forEach(f => f(bmp));
   if (stab.on && !frozen) steady(bmp);
   needsRender = true;
@@ -697,7 +697,7 @@ $('cQ').oninput = e => { setPhone('q', +e.target.value); $('vQ').textContent = e
 $('cFps').oninput = e => { setPhone('fps', +e.target.value); $('vFps').textContent = e.target.value; };
 $('clCopy').onclick = () => copyText('Use the microscope-camera tools to see my workbench. First call camera_look and tell me what is in view. '
   + 'When you command the hardware: camera_start_recording, send the command, camera_stop_recording, then compare the timed frames with what should have happened and tell me what was right or wrong. '
-  + 'Use camera_frames to look closer at any moment. If those tools are missing, run this instead: python3 /Volumes/MacStorage/Coding/claudecowork/microscope/source/tools/claude-camera/camera.py --help');
+  + 'Use camera_frames to look closer at any moment. If those tools are missing, set them up first: see "Let Claude use the camera" in the README of the SpareScope project (https://github.com/jishnumahanta/sparescope).');
 $('cVideo').onclick = () => {
   if (!videoOn && !canVideo()) { toast('This browser can\'t play smooth video. The normal stream keeps working.', 7000); return; }
   setVideo(!videoOn);
@@ -948,6 +948,9 @@ function viewMatrix() {
 }
 
 let needsRender = true, startT = performance.now();
+// The newest picture is copied to the graphics card only when the screen is about to be drawn. Copying every one as it
+// arrived filled gigabytes of memory within seconds whenever the page was hidden and so not being drawn.
+let texStale = false;
 function resize() {
   const r = $('stage').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   for (const c of [glc, ovc]) { c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); }
@@ -957,6 +960,7 @@ window.addEventListener('resize', resize);
 
 function render() {
   requestAnimationFrame(render);
+  if (texStale && lastBitmap) { texStale = false; uploadFrame(lastBitmap); needsRender = true; }
   if (cmp.mode === 4 && cmp.has) needsRender = true;
   if (!needsRender || !gl) return; needsRender = false;
   gl.viewport(0, 0, glc.width, glc.height);
@@ -1390,7 +1394,7 @@ async function enhance(count = 24) {
     x.putImageData(out, 0, 0); const bmp = await createImageBitmap(c);
     frozen = enhanced = true; $('bFreeze').classList.add('on'); if (lastBitmap && lastBitmap.close) lastBitmap.close();
     if (frameW !== W) { frameW = W; frameH = H; fitView(); }
-    lastBitmap = bmp; lastJpeg = null; resetAccum = true; uploadFrame(bmp); needsRender = true;
+    lastBitmap = bmp; lastJpeg = null; resetAccum = true; texStale = true; needsRender = true;
     toast('Enhanced from ' + used + ' frames. Save, copy or read it; press Freeze to go live again.', 6000);
   } catch (e) { toast('Enhance: ' + e.message, 5000); } finally { enhancing = false; $('bEnh').classList.remove('on'); }
 }
@@ -1675,7 +1679,7 @@ $('sRun').onclick = async () => {
       cx.putImageData(out, 0, 0);
       const bmp = await createImageBitmap(c);
       if (lastBitmap && lastBitmap.close) lastBitmap.close();
-      lastBitmap = bmp; uploadFrame(bmp); frozen = true; enhanced = false; $('bFreeze').classList.add('on'); needsRender = true;
+      lastBitmap = bmp; texStale = true; frozen = true; enhanced = false; $('bFreeze').classList.add('on'); needsRender = true;
       c.toBlob(b => download(URL.createObjectURL(b), 'microscope_stack_' + stamp() + '.png'), 'image/png');
       toast('Focus stack done and saved. The view is frozen on it; press Space to go live.', 5000);
     } else { frozen = wasFrozen; toast('Stack cancelled'); }
